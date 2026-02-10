@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Bot,
@@ -10,32 +10,46 @@ import {
   Plus,
   ArrowRight,
   Loader2,
+  RefreshCw,
+  Cloud,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-import { useProjects, useDroids, useModels, useSkills, useCommands, useHooks } from "@/hooks";
+import { 
+  useProjects, 
+  useDroids, 
+  useModels, 
+  useSkills, 
+  useCommands, 
+  useHooks,
+  useCachedSkills,
+  useCachedDroids,
+  useScanAll,
+} from "@/hooks";
 import type { Droid } from "@/types";
 import { HOOK_EVENT_NAMES } from "@/types";
+import { toast } from "sonner";
 
 interface StatCardProps {
   title: string;
   value: number;
   icon: React.ComponentType<{ className?: string }>;
   description: string;
+  gradient?: boolean;
 }
 
-function StatCard({ title, value, icon: Icon, description }: StatCardProps) {
+function StatCard({ title, value, icon: Icon, description, gradient }: StatCardProps) {
   return (
-    <Card>
+    <Card className={gradient ? "card-gradient-hover border-gradient" : ""}>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-sm font-medium">{title}</CardTitle>
-        <Icon className="h-4 w-4 text-muted-foreground" />
+        <Icon className={`h-4 w-4 ${gradient ? "text-primary" : "text-muted-foreground"}`} />
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
+        <div className={`text-2xl font-bold ${gradient ? "text-gradient" : ""}`}>{value}</div>
         <p className="text-xs text-muted-foreground">{description}</p>
       </CardContent>
     </Card>
@@ -50,6 +64,44 @@ export default function DashboardPage() {
   const { data: skills = [], isLoading: skillsLoading } = useSkills();
   const { data: commands = [], isLoading: commandsLoading } = useCommands();
   const { data: hooksConfig, isLoading: hooksLoading } = useHooks({ type: "global" });
+  
+  // Cached data from all sources (Factory, Claude Code, OpenCode)
+  const { data: cachedSkills = [] } = useCachedSkills();
+  const { data: cachedDroids = [] } = useCachedDroids();
+  
+  // Scan mutation
+  const scanAll = useScanAll();
+
+  // Auto-scan on first load
+  useEffect(() => {
+    // Only scan if cache is empty
+    if (cachedSkills.length === 0 && cachedDroids.length === 0) {
+      scanAll.mutate(undefined, {
+        onSuccess: (result) => {
+          if (result.skillsFound > 0 || result.droidsFound > 0) {
+            toast.success(`Scanned ${result.skillsFound} skills and ${result.droidsFound} droids`);
+          }
+        },
+        onError: (error) => {
+          console.error("Scan failed:", error);
+        },
+      });
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleRescan = () => {
+    scanAll.mutate(undefined, {
+      onSuccess: (result) => {
+        toast.success(`Found ${result.skillsFound} skills and ${result.droidsFound} droids from all sources`);
+        if (result.errors.length > 0) {
+          toast.warning(`${result.errors.length} errors during scan`);
+        }
+      },
+      onError: (error) => {
+        toast.error(`Scan failed: ${error}`);
+      },
+    });
+  };
 
   const loading = projectsLoading || droidsLoading || modelsLoading || skillsLoading || commandsLoading || hooksLoading;
 
@@ -67,6 +119,15 @@ export default function DashboardPage() {
     return total;
   }, [hooksConfig]);
 
+  // Count by source
+  const factorySkills = cachedSkills.filter(s => s.source === "factory").length;
+  const claudeSkills = cachedSkills.filter(s => s.source === "claude").length;
+  const opencodeSkills = cachedSkills.filter(s => s.source === "opencode").length;
+  
+  const factoryDroids = cachedDroids.filter(d => d.source === "factory").length;
+  const claudeDroids = cachedDroids.filter(d => d.source === "claude").length;
+  const opencodeDroids = cachedDroids.filter(d => d.source === "opencode").length;
+
   if (loading) {
     return (
       <div className="flex h-full items-center justify-center">
@@ -82,12 +143,78 @@ export default function DashboardPage() {
     <ScrollArea className="h-full">
       <div className="space-y-6">
         {/* Header */}
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-gradient">Dashboard</h1>
-          <p className="text-muted-foreground">
-            Overview of your Factory CLI configuration
-          </p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight text-gradient">Dashboard</h1>
+            <p className="text-muted-foreground">
+              Overview of your Factory CLI configuration
+            </p>
+          </div>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={handleRescan}
+            disabled={scanAll.isPending}
+          >
+            {scanAll.isPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <RefreshCw className="mr-2 h-4 w-4" />
+            )}
+            Scan All Sources
+          </Button>
         </div>
+
+        {/* Multi-source Stats */}
+        {(cachedSkills.length > 0 || cachedDroids.length > 0) && (
+          <Card className="border-dashed">
+            <CardHeader className="pb-3">
+              <div className="flex items-center gap-2">
+                <Cloud className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-medium">All Sources Overview</CardTitle>
+              </div>
+              <CardDescription className="text-xs">
+                Skills and Droids from Factory, Claude Code, and OpenCode
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-8">
+                <div className="text-center">
+                  <div className="text-lg font-bold text-gradient">{cachedSkills.length}</div>
+                  <div className="text-xs text-muted-foreground">Total Skills</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-lg font-bold">{cachedDroids.length}</div>
+                  <div className="text-xs text-muted-foreground">Total Droids</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-lg font-bold text-purple-400">{factorySkills}</div>
+                  <div className="text-xs text-muted-foreground">Factory Skills</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-lg font-bold text-purple-400">{factoryDroids}</div>
+                  <div className="text-xs text-muted-foreground">Factory Droids</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-lg font-bold text-orange-400">{claudeSkills}</div>
+                  <div className="text-xs text-muted-foreground">Claude Skills</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-lg font-bold text-orange-400">{claudeDroids}</div>
+                  <div className="text-xs text-muted-foreground">Claude Agents</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-lg font-bold text-cyan-400">{opencodeSkills}</div>
+                  <div className="text-xs text-muted-foreground">OpenCode Skills</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-lg font-bold text-cyan-400">{opencodeDroids}</div>
+                  <div className="text-xs text-muted-foreground">OpenCode Droids</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Stats Grid */}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

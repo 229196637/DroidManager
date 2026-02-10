@@ -1,10 +1,17 @@
 pub mod commands;
+pub mod database;
 pub mod managers;
 pub mod models;
 pub mod parsers;
+pub mod services;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Initialize database
+    if let Err(e) = database::init_database() {
+        eprintln!("Failed to initialize database: {}", e);
+    }
+
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
@@ -52,6 +59,13 @@ pub fn run() {
             // settings
             commands::settings::get_settings,
             commands::settings::save_settings,
+            // scanner
+            commands::scanner::scan_all_configs,
+            commands::scanner::scan_project_configs,
+            commands::scanner::get_cached_skills,
+            commands::scanner::get_cached_droids,
+            commands::scanner::get_cached_skills_by_source,
+            commands::scanner::get_cached_droids_by_source,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

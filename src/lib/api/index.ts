@@ -105,3 +105,47 @@ export const settingsApi = {
   get: () => invoke<Settings>("get_settings"),
   save: (settings: Settings) => invoke<void>("save_settings", { settings }),
 };
+
+// ============================================================
+// Scanner API
+// ============================================================
+export interface ScanResult {
+  skillsFound: number;
+  droidsFound: number;
+  sourcesScanned: string[];
+  errors: string[];
+}
+
+export interface CachedSkill {
+  id: string;
+  name: string;
+  description?: string;
+  source: string;
+  scopeType: string;
+  scopePath?: string;
+  dirPath: string;
+  contentHash: string;
+  lastScanned: string;
+}
+
+export interface CachedDroid {
+  id: string;
+  name: string;
+  description?: string;
+  model: string;
+  source: string;
+  scopeType: string;
+  scopePath?: string;
+  filePath: string;
+  contentHash: string;
+  lastScanned: string;
+}
+
+export const scannerApi = {
+  scanAll: () => invoke<ScanResult>("scan_all_configs"),
+  scanProject: (projectPath: string) => invoke<ScanResult>("scan_project_configs", { projectPath }),
+  getCachedSkills: () => invoke<CachedSkill[]>("get_cached_skills"),
+  getCachedDroids: () => invoke<CachedDroid[]>("get_cached_droids"),
+  getCachedSkillsBySource: (source: string) => invoke<CachedSkill[]>("get_cached_skills_by_source", { source }),
+  getCachedDroidsBySource: (source: string) => invoke<CachedDroid[]>("get_cached_droids_by_source", { source }),
+};

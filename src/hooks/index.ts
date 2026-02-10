@@ -35,3 +35,16 @@ export {
 
 // Settings
 export { useSettings, useSaveSettings } from "./useSettings";
+
+// Scanner (unified skill/droid scanning from all sources)
+export {
+  useCachedSkills,
+  useCachedDroids,
+  useCachedSkillsBySource,
+  useCachedDroidsBySource,
+  useScanAll,
+  useScanProject,
+  type CachedSkill,
+  type CachedDroid,
+  type ScanResult,
+} from "./useScanner";
