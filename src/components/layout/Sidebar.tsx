@@ -28,6 +28,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { cn } from "@/lib/utils";
 import { useProjects } from "@/hooks";
 import type { Project, ConfigScope } from "@/types";
@@ -196,6 +197,11 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
+      </div>
+
+      {/* Theme Toggle */}
+      <div className={cn("p-2 border-t border-sidebar-border", collapsed && "flex justify-center")}>
+        <ThemeToggle />
       </div>
     </aside>
   );

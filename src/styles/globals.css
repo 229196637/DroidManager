@@ -3,15 +3,16 @@
 @tailwind utilities;
 
 @layer base {
+  /* Dark theme (default) */
   :root {
     --background: 224 71% 4%;
     --foreground: 213 31% 91%;
-    --card: 224 71% 4%;
+    --card: 222 47% 6%;
     --card-foreground: 213 31% 91%;
-    --popover: 224 71% 4%;
+    --popover: 222 47% 6%;
     --popover-foreground: 213 31% 91%;
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 1.2%;
+    --primary: 262 83% 58%;
+    --primary-foreground: 210 40% 98%;
     --secondary: 222.2 47.4% 11.2%;
     --secondary-foreground: 210 40% 98%;
     --muted: 223 47% 11%;
@@ -22,18 +23,28 @@
     --destructive-foreground: 210 40% 98%;
     --border: 216 34% 17%;
     --input: 216 34% 17%;
-    --ring: 216 34% 17%;
+    --ring: 262 83% 58%;
     --radius: 0.5rem;
+    
+    /* Gradient colors */
+    --gradient-start: 262 83% 58%;
+    --gradient-mid: 280 73% 53%;
+    --gradient-end: 292 84% 61%;
+    --gradient-success-start: 160 84% 39%;
+    --gradient-success-end: 158 64% 52%;
+    --gradient-danger-start: 0 84% 60%;
+    --gradient-danger-end: 25 95% 53%;
   }
 
+  /* Light theme */
   .light {
     --background: 0 0% 100%;
     --foreground: 224 71% 4%;
-    --card: 0 0% 100%;
+    --card: 0 0% 98%;
     --card-foreground: 224 71% 4%;
     --popover: 0 0% 100%;
     --popover-foreground: 224 71% 4%;
-    --primary: 222.2 47.4% 11.2%;
+    --primary: 262 83% 58%;
     --primary-foreground: 210 40% 98%;
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
@@ -45,7 +56,16 @@
     --destructive-foreground: 210 40% 98%;
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    --ring: 262 83% 58%;
+    
+    /* Gradient colors for light theme */
+    --gradient-start: 262 83% 58%;
+    --gradient-mid: 280 73% 53%;
+    --gradient-end: 292 84% 61%;
+    --gradient-success-start: 160 84% 39%;
+    --gradient-success-end: 158 64% 52%;
+    --gradient-danger-start: 0 84% 60%;
+    --gradient-danger-end: 25 95% 53%;
   }
 }
 
@@ -57,9 +77,10 @@
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "rlig" 1, "calt" 1;
+    transition: background-color 0.3s ease, color 0.3s ease;
   }
 
-  /* Custom scrollbar for dark theme */
+  /* Custom scrollbar */
   ::-webkit-scrollbar {
     width: 8px;
     height: 8px;
@@ -78,6 +99,127 @@
   ::-webkit-scrollbar-thumb:hover {
     background: hsl(var(--muted-foreground) / 0.5);
   }
+
+  /* Light theme scrollbar */
+  .light ::-webkit-scrollbar-track {
+    background: hsl(var(--muted));
+  }
+
+  .light ::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.2);
+  }
+
+  .light ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.4);
+  }
+}
+
+@layer components {
+  /* Gradient button variants */
+  .btn-gradient {
+    @apply relative overflow-hidden transition-all duration-300;
+    background: linear-gradient(
+      135deg,
+      hsl(var(--gradient-start)) 0%,
+      hsl(var(--gradient-mid)) 50%,
+      hsl(var(--gradient-end)) 100%
+    );
+    background-size: 200% 200%;
+    animation: gradient-shift 3s ease infinite;
+  }
+
+  .btn-gradient:hover {
+    @apply shadow-lg;
+    box-shadow: 0 4px 20px hsl(var(--gradient-start) / 0.4);
+    transform: translateY(-1px);
+  }
+
+  .btn-gradient:active {
+    transform: translateY(0);
+  }
+
+  .btn-gradient-success {
+    @apply relative overflow-hidden transition-all duration-300;
+    background: linear-gradient(
+      135deg,
+      hsl(var(--gradient-success-start)) 0%,
+      hsl(var(--gradient-success-end)) 100%
+    );
+  }
+
+  .btn-gradient-success:hover {
+    @apply shadow-lg;
+    box-shadow: 0 4px 20px hsl(var(--gradient-success-start) / 0.4);
+    transform: translateY(-1px);
+  }
+
+  .btn-gradient-danger {
+    @apply relative overflow-hidden transition-all duration-300;
+    background: linear-gradient(
+      135deg,
+      hsl(var(--gradient-danger-start)) 0%,
+      hsl(var(--gradient-danger-end)) 100%
+    );
+  }
+
+  .btn-gradient-danger:hover {
+    @apply shadow-lg;
+    box-shadow: 0 4px 20px hsl(var(--gradient-danger-start) / 0.4);
+    transform: translateY(-1px);
+  }
+
+  /* Gradient text */
+  .text-gradient {
+    background: linear-gradient(
+      135deg,
+      hsl(var(--gradient-start)) 0%,
+      hsl(var(--gradient-mid)) 50%,
+      hsl(var(--gradient-end)) 100%
+    );
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Gradient border */
+  .border-gradient {
+    @apply relative;
+  }
+
+  .border-gradient::before {
+    content: "";
+    @apply absolute inset-0 rounded-lg;
+    padding: 1px;
+    background: linear-gradient(
+      135deg,
+      hsl(var(--gradient-start)) 0%,
+      hsl(var(--gradient-mid)) 50%,
+      hsl(var(--gradient-end)) 100%
+    );
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+
+  /* Card with gradient hover */
+  .card-gradient-hover {
+    @apply transition-all duration-300;
+  }
+
+  .card-gradient-hover:hover {
+    @apply shadow-lg;
+    box-shadow: 0 4px 20px hsl(var(--gradient-start) / 0.15);
+  }
+
+  /* Glow effect */
+  .glow {
+    box-shadow: 0 0 20px hsl(var(--gradient-start) / 0.3);
+  }
+
+  .glow-sm {
+    box-shadow: 0 0 10px hsl(var(--gradient-start) / 0.2);
+  }
 }
 
 @layer utilities {
@@ -88,5 +230,53 @@
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
+  }
+
+  /* Gradient animation */
+  @keyframes gradient-shift {
+    0% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+    100% {
+      background-position: 0% 50%;
+    }
+  }
+
+  /* Shimmer effect for loading states */
+  @keyframes shimmer {
+    0% {
+      background-position: -200% 0;
+    }
+    100% {
+      background-position: 200% 0;
+    }
+  }
+
+  .shimmer {
+    background: linear-gradient(
+      90deg,
+      hsl(var(--muted)) 25%,
+      hsl(var(--muted-foreground) / 0.1) 50%,
+      hsl(var(--muted)) 75%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+  }
+
+  /* Pulse glow animation */
+  @keyframes pulse-glow {
+    0%, 100% {
+      box-shadow: 0 0 5px hsl(var(--gradient-start) / 0.3);
+    }
+    50% {
+      box-shadow: 0 0 20px hsl(var(--gradient-start) / 0.5);
+    }
+  }
+
+  .pulse-glow {
+    animation: pulse-glow 2s ease-in-out infinite;
   }
 }

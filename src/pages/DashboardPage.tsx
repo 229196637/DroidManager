@@ -83,7 +83,7 @@ export default function DashboardPage() {
       <div className="space-y-6">
         {/* Header */}
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-gradient">Dashboard</h1>
           <p className="text-muted-foreground">
             Overview of your Factory CLI configuration
           </p>
@@ -222,11 +222,11 @@ export default function DashboardPage() {
         <div>
           <h2 className="mb-4 text-xl font-semibold">Quick Actions</h2>
           <div className="flex flex-wrap gap-3">
-            <Button onClick={() => navigate("/droids")}>
+            <Button variant="gradient" onClick={() => navigate("/droids")}>
               <Bot className="mr-2 h-4 w-4" />
               New Droid
             </Button>
-            <Button variant="outline" onClick={() => navigate("/models")}>
+            <Button variant="gradient" onClick={() => navigate("/models")}>
               <Brain className="mr-2 h-4 w-4" />
               Add Model
             </Button>
