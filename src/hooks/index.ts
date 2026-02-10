@@ -66,3 +66,11 @@ export {
   useInstallCli,
   useUpdateCli,
 } from "./useInstaller";
+
+// Similarity (RAG-like duplicate detection)
+export {
+  useFindSimilarSkills,
+  useFindSimilarDroids,
+  useCheckSkillNameConflicts,
+  useCheckDroidNameConflicts,
+} from "./useSimilarity";

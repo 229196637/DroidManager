@@ -217,3 +217,32 @@ export const installerApi = {
   /** Update Factory CLI using specified package manager */
   updateCli: (packageManager: string) => invoke<string>("update_factory_cli", { packageManager }),
 };
+
+// ============================================================
+// Similarity API (RAG-like duplicate detection)
+// ============================================================
+export interface SimilarityResult {
+  id: string;
+  name: string;
+  source: string;
+  score: number;
+  matchType: string;
+}
+
+export const similarityApi = {
+  /** Find similar skills to a given skill */
+  findSimilarSkills: (name: string, description: string, content: string, threshold?: number) =>
+    invoke<SimilarityResult[]>("find_similar_skills", { name, description, content, threshold }),
+  
+  /** Find similar droids to a given droid */
+  findSimilarDroids: (name: string, description: string, content: string, threshold?: number) =>
+    invoke<SimilarityResult[]>("find_similar_droids", { name, description, content, threshold }),
+  
+  /** Check if a skill name conflicts with existing skills */
+  checkSkillNameConflicts: (name: string, threshold?: number) =>
+    invoke<[string, number][]>("check_skill_name_conflicts", { name, threshold }),
+  
+  /** Check if a droid name conflicts with existing droids */
+  checkDroidNameConflicts: (name: string, threshold?: number) =>
+    invoke<[string, number][]>("check_droid_name_conflicts", { name, threshold }),
+};

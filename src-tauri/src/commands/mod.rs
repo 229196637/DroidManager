@@ -7,5 +7,6 @@ pub mod models;
 pub mod projects;
 pub mod scanner;
 pub mod settings;
+pub mod similarity;
 pub mod skills;
 pub mod slash_commands;
