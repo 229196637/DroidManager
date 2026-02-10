@@ -127,7 +127,7 @@ export default function DroidsPage() {
       result = result.filter(
         (d) =>
           d.name.toLowerCase().includes(q) ||
-          d.description.toLowerCase().includes(q)
+          (d.description ?? "").toLowerCase().includes(q)
       );
     }
     return result;

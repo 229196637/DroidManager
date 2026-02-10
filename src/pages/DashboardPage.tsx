@@ -21,6 +21,7 @@ import { useProjectStore } from "@/stores/projectStore";
 import { useDroidStore } from "@/stores/droidStore";
 import { useModelStore } from "@/stores/modelStore";
 import type { Skill, SlashCommand, HooksConfig, ConfigScope } from "@/types";
+import { HOOK_EVENT_NAMES } from "@/types";
 
 interface StatCardProps {
   title: string;
@@ -67,11 +68,16 @@ export default function DashboardPage() {
           invoke<SlashCommand[]>("list_commands").then(setCommands).catch(() => setCommands([])),
           (async () => {
             try {
-              const scopes: ConfigScope[] = [{ type: "global" }];
+              const scope: ConfigScope = { type: "global" };
+              const hooks = await invoke<HooksConfig>("get_hooks", { scope });
               let total = 0;
-              for (const scope of scopes) {
-                const hooks = await invoke<HooksConfig>("get_hooks", { scope });
-                total += hooks.hooks.length;
+              for (const eventName of HOOK_EVENT_NAMES) {
+                const matchers = hooks[eventName];
+                if (matchers) {
+                  for (const m of matchers) {
+                    total += m.hooks.length;
+                  }
+                }
               }
               setHooksCount(total);
             } catch {

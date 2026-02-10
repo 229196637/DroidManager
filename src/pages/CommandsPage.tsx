@@ -39,7 +39,7 @@ function createBlankCommand(): SlashCommand {
     filename: "",
     description: "",
     argumentHint: "",
-    commandType: "prompt",
+    commandType: "markdown",
     body: "",
     scope: { type: "global" },
     filePath: "",
@@ -116,7 +116,7 @@ export default function CommandsPage() {
         (c) =>
           c.name.toLowerCase().includes(q) ||
           c.filename.toLowerCase().includes(q) ||
-          c.description.toLowerCase().includes(q)
+          (c.description ?? "").toLowerCase().includes(q)
       );
     }
     return result;

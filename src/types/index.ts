@@ -18,9 +18,9 @@ export type ToolsConfig =
 // ============================================================
 export interface Droid {
   name: string;
-  description: string;
+  description?: string;
   model: string;
-  reasoningEffort: string;
+  reasoningEffort?: string;
   tools: ToolsConfig;
   body: string;
   scope: ConfigScope;
@@ -32,9 +32,9 @@ export interface Droid {
 // ============================================================
 export interface Skill {
   name: string;
-  description: string;
-  allowedTools: string[];
-  argumentHint: string;
+  description?: string;
+  allowedTools?: string[];
+  argumentHint?: string;
   body: string;
   scope: ConfigScope;
   dirPath: string;
@@ -44,13 +44,13 @@ export interface Skill {
 // ============================================================
 // SlashCommand
 // ============================================================
-export type CommandType = "prompt" | "tool";
+export type CommandType = "markdown" | "executable";
 
 export interface SlashCommand {
   name: string;
   filename: string;
-  description: string;
-  argumentHint: string;
+  description?: string;
+  argumentHint?: string;
   commandType: CommandType;
   body: string;
   scope: ConfigScope;
@@ -60,35 +60,51 @@ export interface SlashCommand {
 // ============================================================
 // Hooks
 // ============================================================
-export type HookEventType =
-  | "on-session-start"
-  | "on-session-end"
-  | "on-tool-start"
-  | "on-tool-end"
-  | "on-model-output"
-  | "on-model-error"
-  | "on-subagent-start"
-  | "on-subagent-end"
-  | "on-file-change";
-
-export interface HookMatcher {
-  toolName?: string;
-  filePath?: string;
-  errorType?: string;
-}
+export type HookEventName =
+  | "PreToolUse"
+  | "PostToolUse"
+  | "Notification"
+  | "UserPromptSubmit"
+  | "Stop"
+  | "SubagentStop"
+  | "PreCompact"
+  | "SessionStart"
+  | "SessionEnd";
 
 export interface HookCommand {
-  event: HookEventType;
-  matcher: HookMatcher | null;
+  type: string;
   command: string;
-  description: string;
+  timeout?: number;
+}
+
+export interface HookMatcher {
+  matcher?: string;
+  hooks: HookCommand[];
 }
 
 export interface HooksConfig {
-  hooks: HookCommand[];
-  scope: ConfigScope;
-  filePath: string;
+  PreToolUse?: HookMatcher[];
+  PostToolUse?: HookMatcher[];
+  Notification?: HookMatcher[];
+  UserPromptSubmit?: HookMatcher[];
+  Stop?: HookMatcher[];
+  SubagentStop?: HookMatcher[];
+  PreCompact?: HookMatcher[];
+  SessionStart?: HookMatcher[];
+  SessionEnd?: HookMatcher[];
 }
+
+export const HOOK_EVENT_NAMES: HookEventName[] = [
+  "PreToolUse",
+  "PostToolUse",
+  "Notification",
+  "UserPromptSubmit",
+  "Stop",
+  "SubagentStop",
+  "PreCompact",
+  "SessionStart",
+  "SessionEnd",
+];
 
 // ============================================================
 // AgentsFile
@@ -97,7 +113,7 @@ export interface AgentsFile {
   path: string;
   scope: ConfigScope;
   content: string;
-  lastModified: string;
+  lastModified?: string;
 }
 
 // ============================================================
@@ -110,30 +126,36 @@ export type Provider =
 
 export interface CustomModel {
   model: string;
-  id: string;
-  index: number;
-  displayName: string;
+  id?: string;
+  index?: number;
+  displayName?: string;
   baseUrl: string;
   apiKey: string;
   provider: Provider;
-  maxOutputTokens: number;
-  noImageSupport: boolean;
-  supportsImages: boolean;
-  extraArgs: Record<string, unknown>;
-  extraHeaders: Record<string, string>;
+  maxOutputTokens?: number;
+  noImageSupport?: boolean;
+  supportsImages?: boolean;
+  extraArgs?: Record<string, unknown>;
+  extraHeaders?: Record<string, string>;
+}
+
+// ============================================================
+// Test Result (for model connection testing)
+// ============================================================
+export interface TestResult {
+  success: boolean;
+  message: string;
+  latencyMs?: number;
 }
 
 // ============================================================
 // Session Settings
 // ============================================================
-export type AutonomyMode = "full" | "semi" | "manual";
-export type ReasoningEffort = "low" | "medium" | "high";
-
 export interface SessionDefaultSettings {
-  model: string;
-  reasoningEffort: ReasoningEffort;
-  autonomyMode: AutonomyMode;
-  specModeReasoningEffort: ReasoningEffort;
+  model?: string;
+  reasoningEffort?: string;
+  autonomyMode?: string;
+  specModeReasoningEffort?: string;
 }
 
 // ============================================================

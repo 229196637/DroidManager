@@ -280,7 +280,7 @@ export default function ModelsPage() {
                       className="h-7 w-7 shrink-0"
                       onClick={(e) => {
                         e.stopPropagation();
-                        setDeleteTarget(model.index >= 0 ? model.index : idx);
+                        setDeleteTarget(model.index != null && model.index >= 0 ? model.index : idx);
                         setDeleteDialogOpen(true);
                       }}
                     >
@@ -428,7 +428,7 @@ export default function ModelsPage() {
         <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editModel && editModel.index >= 0 ? "Edit Model" : "Add Model"}
+              {editModel && editModel.index != null && editModel.index >= 0 ? "Edit Model" : "Add Model"}
             </DialogTitle>
             <DialogDescription>
               Configure a BYOK model connection
@@ -574,7 +574,7 @@ export default function ModelsPage() {
                     <div className="space-y-1.5">
                       <Label>Extra Headers</Label>
                       <div className="space-y-2">
-                        {Object.entries(editModel.extraHeaders).map(
+                        {Object.entries(editModel.extraHeaders ?? {}).map(
                           ([k, v]) => (
                             <div
                               key={k}

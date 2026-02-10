@@ -107,7 +107,7 @@ export default function SkillsPage() {
       result = result.filter(
         (s) =>
           s.name.toLowerCase().includes(q) ||
-          s.description.toLowerCase().includes(q)
+          (s.description ?? "").toLowerCase().includes(q)
       );
     }
     return result;
@@ -347,7 +347,7 @@ export default function SkillsPage() {
               <div className="space-y-1.5">
                 <Label>Allowed Tools</Label>
                 <textarea
-                  value={editSkill.allowedTools.join("\n")}
+                  value={(editSkill.allowedTools ?? []).join("\n")}
                   onChange={(e) =>
                     updateField(
                       "allowedTools",

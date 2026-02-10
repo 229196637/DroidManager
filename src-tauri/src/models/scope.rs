@@ -4,7 +4,7 @@ use std::path::PathBuf;
 /// Represents the scope of a configuration item.
 /// Global scope lives under ~/.factory/, while Project scope lives under <repo>/.factory/.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(tag = "type", content = "path")]
+#[serde(tag = "type", content = "path", rename_all = "lowercase")]
 pub enum ConfigScope {
     // Note: Default is Global, used when deserializing structs with #[serde(skip)] scope fields
     /// Global configuration stored in ~/.factory/

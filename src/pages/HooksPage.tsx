@@ -30,26 +30,36 @@ import {
 } from "@/components/ui/accordion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useProjectStore } from "@/stores/projectStore";
-import type { HookCommand, HookEventType, HookMatcher, HooksConfig, ConfigScope } from "@/types";
+import type { HookCommand, HookMatcher, HooksConfig, ConfigScope, HookEventName } from "@/types";
 
-const HOOK_EVENT_TYPES: { value: HookEventType; label: string; description: string }[] = [
-  { value: "on-session-start", label: "Session Start", description: "Triggered when a session begins" },
-  { value: "on-session-end", label: "Session End", description: "Triggered when a session ends" },
-  { value: "on-tool-start", label: "Tool Start", description: "Triggered before a tool executes" },
-  { value: "on-tool-end", label: "Tool End", description: "Triggered after a tool executes" },
-  { value: "on-model-output", label: "Model Output", description: "Triggered when model produces output" },
-  { value: "on-model-error", label: "Model Error", description: "Triggered on model errors" },
-  { value: "on-subagent-start", label: "Subagent Start", description: "Triggered when a subagent starts" },
-  { value: "on-subagent-end", label: "Subagent End", description: "Triggered when a subagent ends" },
-  { value: "on-file-change", label: "File Change", description: "Triggered when a file is modified" },
+interface HookEventInfo {
+  name: HookEventName;
+  label: string;
+  description: string;
+}
+
+const HOOK_EVENT_INFO: HookEventInfo[] = [
+  { name: "PreToolUse", label: "Pre Tool Use", description: "Triggered before a tool executes" },
+  { name: "PostToolUse", label: "Post Tool Use", description: "Triggered after a tool executes" },
+  { name: "Notification", label: "Notification", description: "Triggered on notifications" },
+  { name: "UserPromptSubmit", label: "User Prompt Submit", description: "Triggered when user submits a prompt" },
+  { name: "Stop", label: "Stop", description: "Triggered when execution stops" },
+  { name: "SubagentStop", label: "Subagent Stop", description: "Triggered when a subagent stops" },
+  { name: "PreCompact", label: "Pre Compact", description: "Triggered before context compaction" },
+  { name: "SessionStart", label: "Session Start", description: "Triggered when a session begins" },
+  { name: "SessionEnd", label: "Session End", description: "Triggered when a session ends" },
 ];
 
-function createBlankHook(event: HookEventType): HookCommand {
+function createBlankHookCommand(): HookCommand {
   return {
-    event,
-    matcher: null,
+    type: "command",
     command: "",
-    description: "",
+  };
+}
+
+function createBlankMatcher(): HookMatcher {
+  return {
+    hooks: [createBlankHookCommand()],
   };
 }
 
@@ -57,25 +67,25 @@ export default function HooksPage() {
   const { projects } = useProjectStore();
 
   const [scope, setScope] = useState<ConfigScope>({ type: "global" });
-  const [hooks, setHooks] = useState<HookCommand[]>([]);
+  const [hooksConfig, setHooksConfig] = useState<HooksConfig>({});
   const [hooksDisabled, setHooksDisabled] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const loadHooks = async (target_scope: ConfigScope) => {
+  const loadHooks = async (targetScope: ConfigScope) => {
     setLoading(true);
     setError(null);
     try {
       const [config, disabled] = await Promise.all([
-        invoke<HooksConfig>("get_hooks", { scope: target_scope }),
+        invoke<HooksConfig>("get_hooks", { scope: targetScope }),
         invoke<boolean>("get_hooks_disabled"),
       ]);
-      setHooks(config.hooks);
+      setHooksConfig(config);
       setHooksDisabled(disabled);
     } catch (err) {
       setError(String(err));
-      setHooks([]);
+      setHooksConfig({});
     } finally {
       setLoading(false);
     }
@@ -89,12 +99,7 @@ export default function HooksPage() {
     setSaving(true);
     setError(null);
     try {
-      const config: HooksConfig = {
-        hooks,
-        scope,
-        filePath: "",
-      };
-      await invoke("save_hooks", { scope, hooks: config });
+      await invoke("save_hooks", { scope, hooks: hooksConfig });
       await invoke("set_hooks_disabled", { disabled: hooksDisabled });
     } catch (err) {
       setError(String(err));
@@ -112,40 +117,110 @@ export default function HooksPage() {
     }
   };
 
-  const hooks_by_event = (event: HookEventType): HookCommand[] => {
-    return hooks.filter((h) => h.event === event);
+  // Get matchers for a specific event
+  const getMatchers = (eventName: HookEventName): HookMatcher[] => {
+    return hooksConfig[eventName] ?? [];
   };
 
-  const addHook = (event: HookEventType) => {
-    setHooks([...hooks, createBlankHook(event)]);
+  // Add a new matcher to an event
+  const addMatcher = (eventName: HookEventName) => {
+    const currentMatchers = getMatchers(eventName);
+    setHooksConfig({
+      ...hooksConfig,
+      [eventName]: [...currentMatchers, createBlankMatcher()],
+    });
   };
 
-  const removeHook = (index: number) => {
-    setHooks(hooks.filter((_, i) => i !== index));
-  };
-
-  const updateHook = (index: number, updates: Partial<HookCommand>) => {
-    setHooks(
-      hooks.map((h, i) => (i === index ? { ...h, ...updates } : h))
-    );
-  };
-
-  const updateMatcher = (index: number, matcher: HookMatcher | null) => {
-    updateHook(index, { matcher });
-  };
-
-  const getGlobalIndex = (event: HookEventType, local_index: number): number => {
-    let count = 0;
-    for (let i = 0; i < hooks.length; i++) {
-      if (hooks[i].event === event) {
-        if (count === local_index) return i;
-        count++;
-      }
+  // Remove a matcher from an event
+  const removeMatcher = (eventName: HookEventName, matcherIndex: number) => {
+    const currentMatchers = getMatchers(eventName);
+    const newMatchers = currentMatchers.filter((_, i) => i !== matcherIndex);
+    if (newMatchers.length === 0) {
+      const newConfig = { ...hooksConfig };
+      delete newConfig[eventName];
+      setHooksConfig(newConfig);
+    } else {
+      setHooksConfig({
+        ...hooksConfig,
+        [eventName]: newMatchers,
+      });
     }
-    return -1;
   };
 
-  const scope_value = scope.type === "global" ? "global" : scope.path;
+  // Update a matcher's pattern
+  const updateMatcherPattern = (eventName: HookEventName, matcherIndex: number, pattern: string | undefined) => {
+    const currentMatchers = getMatchers(eventName);
+    const newMatchers = currentMatchers.map((m, i) =>
+      i === matcherIndex ? { ...m, matcher: pattern } : m
+    );
+    setHooksConfig({
+      ...hooksConfig,
+      [eventName]: newMatchers,
+    });
+  };
+
+  // Add a hook command to a matcher
+  const addHookCommand = (eventName: HookEventName, matcherIndex: number) => {
+    const currentMatchers = getMatchers(eventName);
+    const newMatchers = currentMatchers.map((m, i) =>
+      i === matcherIndex ? { ...m, hooks: [...m.hooks, createBlankHookCommand()] } : m
+    );
+    setHooksConfig({
+      ...hooksConfig,
+      [eventName]: newMatchers,
+    });
+  };
+
+  // Remove a hook command from a matcher
+  const removeHookCommand = (eventName: HookEventName, matcherIndex: number, hookIndex: number) => {
+    const currentMatchers = getMatchers(eventName);
+    const newMatchers = currentMatchers.map((m, i) => {
+      if (i !== matcherIndex) return m;
+      const newHooks = m.hooks.filter((_, hi) => hi !== hookIndex);
+      return { ...m, hooks: newHooks };
+    });
+    // Remove matcher if no hooks left
+    const filteredMatchers = newMatchers.filter(m => m.hooks.length > 0);
+    if (filteredMatchers.length === 0) {
+      const newConfig = { ...hooksConfig };
+      delete newConfig[eventName];
+      setHooksConfig(newConfig);
+    } else {
+      setHooksConfig({
+        ...hooksConfig,
+        [eventName]: filteredMatchers,
+      });
+    }
+  };
+
+  // Update a hook command
+  const updateHookCommand = (
+    eventName: HookEventName,
+    matcherIndex: number,
+    hookIndex: number,
+    updates: Partial<HookCommand>
+  ) => {
+    const currentMatchers = getMatchers(eventName);
+    const newMatchers = currentMatchers.map((m, i) => {
+      if (i !== matcherIndex) return m;
+      const newHooks = m.hooks.map((h, hi) =>
+        hi === hookIndex ? { ...h, ...updates } : h
+      );
+      return { ...m, hooks: newHooks };
+    });
+    setHooksConfig({
+      ...hooksConfig,
+      [eventName]: newMatchers,
+    });
+  };
+
+  // Count total hooks for an event
+  const countHooks = (eventName: HookEventName): number => {
+    const matchers = getMatchers(eventName);
+    return matchers.reduce((sum, m) => sum + m.hooks.length, 0);
+  };
+
+  const scopeValue = scope.type === "global" ? "global" : scope.path;
 
   return (
     <ScrollArea className="h-full">
@@ -179,7 +254,7 @@ export default function HooksPage() {
           <div className="space-y-1.5">
             <Label>Scope</Label>
             <Select
-              value={scope_value}
+              value={scopeValue}
               onValueChange={(v) => {
                 if (v === "global") {
                   setScope({ type: "global" });
@@ -230,188 +305,179 @@ export default function HooksPage() {
           </div>
         ) : (
           <Accordion type="multiple" className="space-y-2">
-            {HOOK_EVENT_TYPES.map((event_type) => {
-              const event_hooks = hooks_by_event(event_type.value);
+            {HOOK_EVENT_INFO.map((eventInfo) => {
+              const matchers = getMatchers(eventInfo.name);
+              const hookCount = countHooks(eventInfo.name);
               return (
                 <AccordionItem
-                  key={event_type.value}
-                  value={event_type.value}
+                  key={eventInfo.name}
+                  value={eventInfo.name}
                   className="rounded-lg border px-4"
                 >
                   <AccordionTrigger className="hover:no-underline">
                     <div className="flex items-center gap-3">
                       <Webhook className="h-4 w-4 text-muted-foreground" />
                       <div className="text-left">
-                        <span className="font-medium">{event_type.label}</span>
+                        <span className="font-medium">{eventInfo.label}</span>
                         <p className="text-xs font-normal text-muted-foreground">
-                          {event_type.description}
+                          {eventInfo.description}
                         </p>
                       </div>
-                      {event_hooks.length > 0 && (
+                      {hookCount > 0 && (
                         <Badge variant="secondary" className="ml-2 text-[10px]">
-                          {event_hooks.length}
+                          {hookCount}
                         </Badge>
                       )}
                     </div>
                   </AccordionTrigger>
                   <AccordionContent>
                     <div className="space-y-3 pb-2">
-                      {event_hooks.length === 0 ? (
+                      {matchers.length === 0 ? (
                         <p className="py-4 text-center text-sm text-muted-foreground">
                           No hooks configured for this event
                         </p>
                       ) : (
-                        event_hooks.map((hook, local_idx) => {
-                          const global_idx = getGlobalIndex(
-                            event_type.value,
-                            local_idx
-                          );
-                          return (
-                            <Card key={local_idx}>
-                              <CardHeader className="pb-3">
+                        matchers.map((matcher, matcherIdx) => (
+                          <Card key={matcherIdx}>
+                            <CardHeader className="pb-3">
+                              <div className="flex items-center justify-between">
+                                <CardTitle className="text-xs font-medium text-muted-foreground">
+                                  Matcher #{matcherIdx + 1}
+                                </CardTitle>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-6 w-6"
+                                  onClick={() => removeMatcher(eventInfo.name, matcherIdx)}
+                                >
+                                  <X className="h-3 w-3" />
+                                </Button>
+                              </div>
+                            </CardHeader>
+                            <CardContent className="space-y-3">
+                              {/* Matcher Pattern */}
+                              <div className="space-y-1.5">
+                                <Label className="text-xs">Matcher Pattern (optional)</Label>
+                                <Input
+                                  value={matcher.matcher ?? ""}
+                                  onChange={(e) =>
+                                    updateMatcherPattern(
+                                      eventInfo.name,
+                                      matcherIdx,
+                                      e.target.value || undefined
+                                    )
+                                  }
+                                  placeholder="e.g. Read, Edit, *.ts (leave empty to match all)"
+                                  className="h-8 font-mono text-xs"
+                                />
+                              </div>
+
+                              <Separator />
+
+                              {/* Hook Commands */}
+                              <div className="space-y-2">
                                 <div className="flex items-center justify-between">
-                                  <CardTitle className="text-xs font-medium text-muted-foreground">
-                                    Hook #{local_idx + 1}
-                                  </CardTitle>
+                                  <Label className="text-xs">Commands</Label>
                                   <Button
                                     variant="ghost"
-                                    size="icon"
-                                    className="h-6 w-6"
-                                    onClick={() => removeHook(global_idx)}
+                                    size="sm"
+                                    className="h-6 text-[10px]"
+                                    onClick={() => addHookCommand(eventInfo.name, matcherIdx)}
                                   >
-                                    <X className="h-3 w-3" />
+                                    <Plus className="mr-1 h-2.5 w-2.5" />
+                                    Add Command
                                   </Button>
                                 </div>
-                              </CardHeader>
-                              <CardContent className="space-y-3">
-                                <div className="space-y-1.5">
-                                  <Label className="text-xs">Command</Label>
-                                  <Input
-                                    value={hook.command}
-                                    onChange={(e) =>
-                                      updateHook(global_idx, {
-                                        command: e.target.value,
-                                      })
-                                    }
-                                    placeholder="e.g. echo 'hook fired'"
-                                    className="h-8 font-mono text-xs"
-                                  />
-                                </div>
 
-                                <div className="space-y-1.5">
-                                  <Label className="text-xs">Description</Label>
-                                  <Input
-                                    value={hook.description}
-                                    onChange={(e) =>
-                                      updateHook(global_idx, {
-                                        description: e.target.value,
-                                      })
-                                    }
-                                    placeholder="Optional description"
-                                    className="h-8 text-xs"
-                                  />
-                                </div>
-
-                                {/* Matcher */}
-                                <div className="space-y-1.5">
-                                  <div className="flex items-center justify-between">
-                                    <Label className="text-xs">Matcher (optional)</Label>
-                                    {hook.matcher ? (
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        className="h-5 text-[10px]"
-                                        onClick={() =>
-                                          updateMatcher(global_idx, null)
-                                        }
-                                      >
-                                        <Trash2 className="mr-1 h-2.5 w-2.5" />
-                                        Remove
-                                      </Button>
-                                    ) : (
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        className="h-5 text-[10px]"
-                                        onClick={() =>
-                                          updateMatcher(global_idx, {})
-                                        }
-                                      >
-                                        <Plus className="mr-1 h-2.5 w-2.5" />
-                                        Add
-                                      </Button>
-                                    )}
-                                  </div>
-                                  {hook.matcher && (
-                                    <div className="grid gap-2 rounded-md border bg-muted/30 p-2 md:grid-cols-3">
-                                      <div>
-                                        <Label className="text-[10px] text-muted-foreground">
-                                          Tool Name
-                                        </Label>
-                                        <Input
-                                          value={hook.matcher.toolName ?? ""}
-                                          onChange={(e) =>
-                                            updateMatcher(global_idx, {
-                                              ...hook.matcher,
-                                              toolName:
-                                                e.target.value || undefined,
-                                            })
-                                          }
-                                          placeholder="*"
-                                          className="h-7 text-xs"
-                                        />
-                                      </div>
-                                      <div>
-                                        <Label className="text-[10px] text-muted-foreground">
-                                          File Path
-                                        </Label>
-                                        <Input
-                                          value={hook.matcher.filePath ?? ""}
-                                          onChange={(e) =>
-                                            updateMatcher(global_idx, {
-                                              ...hook.matcher,
-                                              filePath:
-                                                e.target.value || undefined,
-                                            })
-                                          }
-                                          placeholder="*.ts"
-                                          className="h-7 text-xs"
-                                        />
-                                      </div>
-                                      <div>
-                                        <Label className="text-[10px] text-muted-foreground">
-                                          Error Type
-                                        </Label>
-                                        <Input
-                                          value={hook.matcher.errorType ?? ""}
-                                          onChange={(e) =>
-                                            updateMatcher(global_idx, {
-                                              ...hook.matcher,
-                                              errorType:
-                                                e.target.value || undefined,
-                                            })
-                                          }
-                                          placeholder="*"
-                                          className="h-7 text-xs"
-                                        />
+                                {matcher.hooks.map((hook, hookIdx) => (
+                                  <div
+                                    key={hookIdx}
+                                    className="flex items-start gap-2 rounded-md border bg-muted/30 p-2"
+                                  >
+                                    <div className="flex-1 space-y-2">
+                                      <div className="flex gap-2">
+                                        <div className="w-24">
+                                          <Label className="text-[10px] text-muted-foreground">
+                                            Type
+                                          </Label>
+                                          <Select
+                                            value={hook.type}
+                                            onValueChange={(v) =>
+                                              updateHookCommand(eventInfo.name, matcherIdx, hookIdx, {
+                                                type: v,
+                                              })
+                                            }
+                                          >
+                                            <SelectTrigger className="h-7 text-xs">
+                                              <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                              <SelectItem value="command">command</SelectItem>
+                                              <SelectItem value="url">url</SelectItem>
+                                            </SelectContent>
+                                          </Select>
+                                        </div>
+                                        <div className="flex-1">
+                                          <Label className="text-[10px] text-muted-foreground">
+                                            Command
+                                          </Label>
+                                          <Input
+                                            value={hook.command}
+                                            onChange={(e) =>
+                                              updateHookCommand(eventInfo.name, matcherIdx, hookIdx, {
+                                                command: e.target.value,
+                                              })
+                                            }
+                                            placeholder="e.g. echo 'hook fired' or https://..."
+                                            className="h-7 font-mono text-xs"
+                                          />
+                                        </div>
+                                        <div className="w-20">
+                                          <Label className="text-[10px] text-muted-foreground">
+                                            Timeout
+                                          </Label>
+                                          <Input
+                                            type="number"
+                                            value={hook.timeout ?? ""}
+                                            onChange={(e) =>
+                                              updateHookCommand(eventInfo.name, matcherIdx, hookIdx, {
+                                                timeout: e.target.value
+                                                  ? parseInt(e.target.value)
+                                                  : undefined,
+                                              })
+                                            }
+                                            placeholder="ms"
+                                            className="h-7 text-xs"
+                                          />
+                                        </div>
                                       </div>
                                     </div>
-                                  )}
-                                </div>
-                              </CardContent>
-                            </Card>
-                          );
-                        })
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-6 w-6 mt-4"
+                                      onClick={() =>
+                                        removeHookCommand(eventInfo.name, matcherIdx, hookIdx)
+                                      }
+                                    >
+                                      <Trash2 className="h-3 w-3" />
+                                    </Button>
+                                  </div>
+                                ))}
+                              </div>
+                            </CardContent>
+                          </Card>
+                        ))
                       )}
 
                       <Button
                         variant="outline"
                         size="sm"
                         className="w-full"
-                        onClick={() => addHook(event_type.value)}
+                        onClick={() => addMatcher(eventInfo.name)}
                       >
                         <Plus className="mr-1 h-3 w-3" />
-                        Add Hook
+                        Add Matcher
                       </Button>
                     </div>
                   </AccordionContent>

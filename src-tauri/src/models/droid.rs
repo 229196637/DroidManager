@@ -19,10 +19,25 @@ impl Serialize for ToolsConfig {
     where
         S: Serializer,
     {
+        use serde::ser::SerializeMap;
         match self {
-            ToolsConfig::All => serializer.serialize_none(),
-            ToolsConfig::Category(cat) => serializer.serialize_str(cat),
-            ToolsConfig::Explicit(tools) => tools.serialize(serializer),
+            ToolsConfig::All => {
+                let mut map = serializer.serialize_map(Some(1))?;
+                map.serialize_entry("type", "all")?;
+                map.end()
+            }
+            ToolsConfig::Category(cat) => {
+                let mut map = serializer.serialize_map(Some(2))?;
+                map.serialize_entry("type", "category")?;
+                map.serialize_entry("value", cat)?;
+                map.end()
+            }
+            ToolsConfig::Explicit(tools) => {
+                let mut map = serializer.serialize_map(Some(2))?;
+                map.serialize_entry("type", "explicit")?;
+                map.serialize_entry("value", tools)?;
+                map.end()
+            }
         }
     }
 }
@@ -32,19 +47,42 @@ impl<'de> Deserialize<'de> for ToolsConfig {
     where
         D: Deserializer<'de>,
     {
-        let value: Option<serde_json::Value> = Option::deserialize(deserializer)?;
-        match value {
-            None => Ok(ToolsConfig::All),
-            Some(serde_json::Value::String(s)) => Ok(ToolsConfig::Category(s)),
-            Some(serde_json::Value::Array(arr)) => {
+        let value: serde_json::Value = serde_json::Value::deserialize(deserializer)?;
+
+        // Handle tagged format from frontend: {"type": "all"}, {"type": "category", "value": "read-only"}, etc.
+        if let Some(obj) = value.as_object() {
+            if let Some(type_val) = obj.get("type").and_then(|v| v.as_str()) {
+                return match type_val {
+                    "all" => Ok(ToolsConfig::All),
+                    "category" => {
+                        let val = obj.get("value").and_then(|v| v.as_str()).unwrap_or("read-only");
+                        Ok(ToolsConfig::Category(val.to_string()))
+                    }
+                    "explicit" => {
+                        let val = obj.get("value")
+                            .and_then(|v| v.as_array())
+                            .map(|arr| arr.iter().filter_map(|v| v.as_str().map(|s| s.to_string())).collect())
+                            .unwrap_or_default();
+                        Ok(ToolsConfig::Explicit(val))
+                    }
+                    _ => Err(serde::de::Error::custom(format!("unknown tools type: {}", type_val))),
+                };
+            }
+        }
+
+        // Handle YAML format: null, string, or array
+        match &value {
+            serde_json::Value::Null => Ok(ToolsConfig::All),
+            serde_json::Value::String(s) => Ok(ToolsConfig::Category(s.clone())),
+            serde_json::Value::Array(arr) => {
                 let tools: Vec<String> = arr
-                    .into_iter()
+                    .iter()
                     .filter_map(|v| v.as_str().map(|s| s.to_string()))
                     .collect();
                 Ok(ToolsConfig::Explicit(tools))
             }
             _ => Err(serde::de::Error::custom(
-                "tools must be a string, array of strings, or omitted",
+                "tools must be a tagged object, string, array of strings, or null",
             )),
         }
     }
@@ -80,15 +118,15 @@ pub struct Droid {
     pub tools: ToolsConfig,
 
     /// Markdown body content after the frontmatter
-    #[serde(skip)]
+    #[serde(default)]
     pub body: String,
 
     /// The scope this droid belongs to (Global or Project)
-    #[serde(skip)]
+    #[serde(default)]
     pub scope: ConfigScope,
 
     /// Absolute path to the .md file
-    #[serde(skip)]
+    #[serde(default)]
     pub file_path: String,
 }
 
@@ -297,7 +335,8 @@ mod tests {
     fn test_tools_config_serialization() {
         // Category
         let json = serde_json::to_string(&ToolsConfig::Category("read-only".to_string())).unwrap();
-        assert_eq!(json, "\"read-only\"");
+        assert!(json.contains("\"type\":\"category\""));
+        assert!(json.contains("\"value\":\"read-only\""));
 
         // Explicit
         let json = serde_json::to_string(&ToolsConfig::Explicit(vec![
@@ -305,10 +344,11 @@ mod tests {
             "Edit".to_string(),
         ]))
         .unwrap();
-        assert_eq!(json, "[\"Read\",\"Edit\"]");
+        assert!(json.contains("\"type\":\"explicit\""));
+        assert!(json.contains("\"value\":[\"Read\",\"Edit\"]"));
 
-        // All serializes as null
+        // All
         let json = serde_json::to_string(&ToolsConfig::All).unwrap();
-        assert_eq!(json, "null");
+        assert!(json.contains("\"type\":\"all\""));
     }
 }
