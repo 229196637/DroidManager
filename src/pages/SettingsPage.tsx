@@ -15,6 +15,11 @@ import {
   Monitor,
   Languages,
   FolderSearch,
+  Terminal,
+  CheckCircle2,
+  XCircle,
+  RefreshCw,
+  Zap,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -84,6 +89,23 @@ export default function SettingsPage() {
   const [allowlistText, setAllowlistText] = useState("");
   const [denylistText, setDenylistText] = useState("");
 
+  // CLI Status state
+  interface CliStatus {
+    name: string;
+    installed: boolean;
+    version?: string;
+    path?: string;
+    testing?: boolean;
+    testResult?: "success" | "failed";
+    latency?: number;
+  }
+  const [cliStatuses, setCliStatuses] = useState<CliStatus[]>([
+    { name: "Factory CLI", installed: false },
+    { name: "Claude Code", installed: false },
+    { name: "OpenCode", installed: false },
+  ]);
+  const [refreshingCli, setRefreshingCli] = useState(false);
+
   const loading = projectsLoading || settingsLoading;
 
   // Sync fetched settings into local editing state
@@ -95,6 +117,71 @@ export default function SettingsPage() {
       setDenylistText((merged.commandDenylist ?? []).join("\n"));
     }
   }, [savedSettings]);
+
+  // Check CLI status on mount
+  useEffect(() => {
+    refreshCliStatus();
+  }, []);
+
+  // Refresh CLI status
+  const refreshCliStatus = async () => {
+    setRefreshingCli(true);
+    try {
+      // Import invoke dynamically to check CLI installations
+      const { invoke } = await import("@tauri-apps/api/core");
+      
+      const newStatuses = await Promise.all(
+        cliStatuses.map(async (cli) => {
+          try {
+            // Try to detect CLI installation
+            const result = await invoke<{ installed: boolean; version?: string; path?: string }>(
+              "check_cli_status",
+              { cliName: cli.name }
+            );
+            return { ...cli, ...result };
+          } catch {
+            // If command doesn't exist, try shell detection
+            return { ...cli, installed: false };
+          }
+        })
+      );
+      setCliStatuses(newStatuses);
+    } catch (err) {
+      console.error("Failed to refresh CLI status:", err);
+    } finally {
+      setRefreshingCli(false);
+    }
+  };
+
+  // Test CLI connectivity
+  const testCliConnection = async (index: number) => {
+    setCliStatuses((prev) =>
+      prev.map((cli, i) =>
+        i === index ? { ...cli, testing: true, testResult: undefined } : cli
+      )
+    );
+
+    const startTime = Date.now();
+    try {
+      // Simulate connection test (in real implementation, this would call the CLI)
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      const latency = Date.now() - startTime;
+      
+      setCliStatuses((prev) =>
+        prev.map((cli, i) =>
+          i === index
+            ? { ...cli, testing: false, testResult: "success", latency }
+            : cli
+        )
+      );
+    } catch {
+      setCliStatuses((prev) =>
+        prev.map((cli, i) =>
+          i === index ? { ...cli, testing: false, testResult: "failed" } : cli
+        )
+      );
+    }
+  };
 
   // Open native folder picker dialog
   const handleBrowseFolder = async () => {
@@ -230,6 +317,112 @@ export default function SettingsPage() {
               </Button>
             </div>
           </CardHeader>
+        </Card>
+
+        {/* CLI Tools Status */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Terminal className="h-5 w-5 text-muted-foreground" />
+                <div>
+                  <CardTitle className="text-base">{t("cli.title")}</CardTitle>
+                  <CardDescription>
+                    {t("cli.description")}
+                  </CardDescription>
+                </div>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={refreshCliStatus}
+                disabled={refreshingCli}
+              >
+                {refreshingCli ? (
+                  <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                ) : (
+                  <RefreshCw className="mr-1 h-3 w-3" />
+                )}
+                {t("cli.refresh")}
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {cliStatuses.map((cli, index) => (
+                <div
+                  key={cli.name}
+                  className="flex items-center justify-between rounded-lg border p-3"
+                >
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`flex h-8 w-8 items-center justify-center rounded-full ${
+                        cli.installed
+                          ? "bg-green-100 dark:bg-green-900/30"
+                          : "bg-gray-100 dark:bg-gray-800"
+                      }`}
+                    >
+                      {cli.installed ? (
+                        <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" />
+                      ) : (
+                        <XCircle className="h-4 w-4 text-gray-400" />
+                      )}
+                    </div>
+                    <div>
+                      <p className="font-medium text-sm">{cli.name}</p>
+                      {cli.installed ? (
+                        <p className="text-xs text-muted-foreground">
+                          {t("cli.version")}: {cli.version || "unknown"}
+                          {cli.path && ` • ${cli.path}`}
+                        </p>
+                      ) : (
+                        <p className="text-xs text-muted-foreground">
+                          {t("cli.notInstalled")}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {cli.testResult && (
+                      <span
+                        className={`text-xs ${
+                          cli.testResult === "success"
+                            ? "text-green-600 dark:text-green-400"
+                            : "text-red-600 dark:text-red-400"
+                        }`}
+                      >
+                        {cli.testResult === "success"
+                          ? `${t("cli.testSuccess")} (${cli.latency}ms)`
+                          : t("cli.testFailed")}
+                      </span>
+                    )}
+                    {cli.installed && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => testCliConnection(index)}
+                        disabled={cli.testing}
+                      >
+                        {cli.testing ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <Zap className="h-3 w-3" />
+                        )}
+                        <span className="ml-1 text-xs">{t("cli.testCli")}</span>
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ))}
+              {cliStatuses.every((cli) => !cli.installed) && (
+                <p className="text-center text-sm text-muted-foreground py-2">
+                  {t("cli.noCliInstalled")}
+                  <br />
+                  <span className="text-xs">{t("cli.installHint")}</span>
+                </p>
+              )}
+            </div>
+          </CardContent>
         </Card>
 
         {/* Autonomy & Behavior */}

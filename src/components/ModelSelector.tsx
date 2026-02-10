@@ -4,6 +4,7 @@
  */
 
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Check, ChevronsUpDown, Sparkles, Zap, Brain, Server } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -74,17 +75,20 @@ export function ModelSelector({
   value,
   onChange,
   includeInherit = true,
-  placeholder = "Select a model...",
+  placeholder,
   disabled = false,
   className,
 }: ModelSelectorProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const { data: customModels = [] } = useModels();
 
+  const resolvedPlaceholder = placeholder || t("modelSelector.placeholder");
+
   // Get display name for current value
   const displayName = useMemo(() => {
-    if (!value) return placeholder;
-    if (value === "inherit") return "Inherit from parent";
+    if (!value) return resolvedPlaceholder;
+    if (value === "inherit") return t("modelSelector.inheritFromParent");
     
     // Check built-in models
     const builtIn = BUILT_IN_MODELS.find((m) => m.id === value);
@@ -102,7 +106,7 @@ export function ModelSelector({
     if (custom) return custom.displayName || custom.model;
     
     return value;
-  }, [value, customModels, placeholder]);
+  }, [value, customModels, resolvedPlaceholder, t]);
 
   const handleSelect = (selectedValue: string) => {
     onChange(selectedValue);
@@ -125,13 +129,13 @@ export function ModelSelector({
       </PopoverTrigger>
       <PopoverContent className="w-[400px] p-0" align="start">
         <Command>
-          <CommandInput placeholder="Search models..." />
+          <CommandInput placeholder={t("modelSelector.searchPlaceholder")} />
           <CommandList>
-            <CommandEmpty>No model found.</CommandEmpty>
+            <CommandEmpty>{t("modelSelector.noModelFound")}</CommandEmpty>
             
             {/* Inherit option */}
             {includeInherit && (
-              <CommandGroup heading="Special">
+              <CommandGroup heading={t("modelSelector.special")}>
                 <CommandItem
                   value="inherit"
                   onSelect={() => handleSelect("inherit")}
@@ -144,10 +148,10 @@ export function ModelSelector({
                   />
                   <div className="flex items-center gap-2">
                     <Server className="h-4 w-4 text-muted-foreground" />
-                    <span>Inherit from parent</span>
+                    <span>{t("modelSelector.inheritFromParent")}</span>
                   </div>
                   <Badge variant="secondary" className="ml-auto text-[10px]">
-                    Default
+                    {t("modelSelector.default")}
                   </Badge>
                 </CommandItem>
               </CommandGroup>
@@ -156,7 +160,7 @@ export function ModelSelector({
             <CommandSeparator />
 
             {/* Built-in Anthropic models */}
-            <CommandGroup heading="Anthropic">
+            <CommandGroup heading={t("modelSelector.providerAnthropic")}>
               {BUILT_IN_MODELS.filter((m) => m.provider === "anthropic").map((model) => {
                 const TierIcon = TIER_ICONS[model.tier];
                 return (
@@ -187,7 +191,7 @@ export function ModelSelector({
             </CommandGroup>
 
             {/* Built-in OpenAI models */}
-            <CommandGroup heading="OpenAI">
+            <CommandGroup heading={t("modelSelector.providerOpenAI")}>
               {BUILT_IN_MODELS.filter((m) => m.provider === "openai").map((model) => {
                 const TierIcon = TIER_ICONS[model.tier];
                 return (
@@ -218,7 +222,7 @@ export function ModelSelector({
             </CommandGroup>
 
             {/* Built-in Google models */}
-            <CommandGroup heading="Google">
+            <CommandGroup heading={t("modelSelector.providerGoogle")}>
               {BUILT_IN_MODELS.filter((m) => m.provider === "google").map((model) => {
                 const TierIcon = TIER_ICONS[model.tier];
                 return (
@@ -252,7 +256,7 @@ export function ModelSelector({
             {customModels.length > 0 && (
               <>
                 <CommandSeparator />
-                <CommandGroup heading="Custom Models (BYOK)">
+                <CommandGroup heading={t("modelSelector.customModels")}>
                   {customModels.map((model: CustomModel, idx: number) => (
                     <CommandItem
                       key={model.model + idx}

@@ -181,7 +181,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
               )}
             >
               <FolderOpen className="mr-2 h-4 w-4" />
-              Global
+              {t("common.global")}
             </DropdownMenuItem>
             {projects.map((project) => (
               <DropdownMenuItem

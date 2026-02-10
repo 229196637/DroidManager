@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Terminal,
   Search,
@@ -6,6 +7,8 @@ import {
   Trash2,
   Save,
   Loader2,
+  Wand2,
+  PenLine,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,6 +33,7 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { useProjects, useCommands, useSaveCommand, useDeleteCommand } from "@/hooks";
+import { AiGenerateDialog } from "@/components/AiGenerateDialog";
 import type { SlashCommand, ConfigScope, CommandType, Project } from "@/types";
 
 function createBlankCommand(): SlashCommand {
@@ -45,10 +49,10 @@ function createBlankCommand(): SlashCommand {
   };
 }
 
-function scopeLabel(scope: ConfigScope): string {
+function scopeLabel(scope: ConfigScope, t: (key: string) => string): string {
   return scope.type === "global"
-    ? "Global"
-    : scope.path.split(/[\\/]/).pop() ?? "Project";
+    ? t("common.global")
+    : scope.path.split(/[\\/]/).pop() ?? t("common.project");
 }
 
 function filenameToSlug(filename: string): string {
@@ -61,6 +65,7 @@ function filenameToSlug(filename: string): string {
 }
 
 export default function CommandsPage() {
+  const { t } = useTranslation();
   const { data: projects = [] } = useProjects();
   const { data: commands = [], isLoading: loading } = useCommands();
   const saveCommandMutation = useSaveCommand();
@@ -74,6 +79,10 @@ export default function CommandsPage() {
   const [search, setSearch] = useState("");
   const [scopeFilter, setScopeFilter] = useState<string>("all");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  
+  // Create mode selection
+  const [createModeDialogOpen, setCreateModeDialogOpen] = useState(false);
+  const [aiGenerateDialogOpen, setAiGenerateDialogOpen] = useState(false);
 
   useEffect(() => {
     if (selectedCommand) {
@@ -108,7 +117,7 @@ export default function CommandsPage() {
   const grouped_commands = useMemo(() => {
     const groups: Record<string, SlashCommand[]> = {};
     for (const cmd of filtered_commands) {
-      const key = scopeLabel(cmd.scope);
+      const key = scopeLabel(cmd.scope, t);
       if (!groups[key]) groups[key] = [];
       groups[key].push(cmd);
     }
@@ -121,8 +130,44 @@ export default function CommandsPage() {
   }, [editCommand?.filename]);
 
   const handleNew = () => {
+    setCreateModeDialogOpen(true);
+  };
+
+  const handleManualCreate = () => {
+    setCreateModeDialogOpen(false);
     const blank = createBlankCommand();
     setEditCommand(blank);
+    setIsNew(true);
+    setSelectedCommand(null);
+  };
+
+  const handleAiCreate = () => {
+    setCreateModeDialogOpen(false);
+    setAiGenerateDialogOpen(true);
+  };
+
+  const handleAiGenerated = (config: unknown) => {
+    const generated = config as {
+      name?: string;
+      filename?: string;
+      description?: string;
+      argumentHint?: string;
+      commandType?: CommandType;
+      body?: string;
+    };
+    
+    const generatedCommand: SlashCommand = {
+      name: generated.name || "",
+      filename: generated.filename || `${generated.name || "new-command"}.md`,
+      description: generated.description || "",
+      argumentHint: generated.argumentHint || "",
+      commandType: generated.commandType || "markdown",
+      body: generated.body || "",
+      scope: { type: "global" },
+      filePath: "",
+    };
+    
+    setEditCommand(generatedCommand);
     setIsNew(true);
     setSelectedCommand(null);
   };
@@ -181,7 +226,7 @@ export default function CommandsPage() {
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search commands..."
+              placeholder={t("commands.searchPlaceholder")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-9"
@@ -192,11 +237,11 @@ export default function CommandsPage() {
         <div className="px-3 pb-2">
           <Select value={scopeFilter} onValueChange={setScopeFilter}>
             <SelectTrigger className="h-8 text-xs">
-              <SelectValue placeholder="Filter by scope" />
+              <SelectValue placeholder={t("commands.filterByScope")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Scopes</SelectItem>
-              <SelectItem value="global">Global</SelectItem>
+              <SelectItem value="all">{t("commands.allScopes")}</SelectItem>
+              <SelectItem value="global">{t("common.global")}</SelectItem>
               {projects.map((p: Project) => (
                 <SelectItem key={p.path} value={p.path}>
                   {p.name}
@@ -217,7 +262,7 @@ export default function CommandsPage() {
             ) : filtered_commands.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-10 text-center">
                 <Terminal className="mb-2 h-8 w-8 text-muted-foreground" />
-                <p className="text-sm text-muted-foreground">No commands found</p>
+                <p className="text-sm text-muted-foreground">{t("commands.noCommands")}</p>
               </div>
             ) : (
               Object.entries(grouped_commands).map(([group, items]) => (
@@ -248,7 +293,7 @@ export default function CommandsPage() {
                             {cmd.commandType}
                           </Badge>
                           <Badge variant="secondary" className="text-[10px]">
-                            {scopeLabel(cmd.scope)}
+                            {scopeLabel(cmd.scope, t)}
                           </Badge>
                         </div>
                       </div>
@@ -270,7 +315,7 @@ export default function CommandsPage() {
         <div className="p-2">
           <Button onClick={handleNew} className="w-full" size="sm">
             <Plus className="mr-1 h-3 w-3" />
-            New Command
+            {t("commands.newCommand")}
           </Button>
         </div>
       </div>
@@ -280,9 +325,9 @@ export default function CommandsPage() {
         {!editCommand ? (
           <div className="flex h-full flex-col items-center justify-center text-muted-foreground">
             <Terminal className="mb-4 h-16 w-16 opacity-20" />
-            <p className="text-lg font-medium">No command selected</p>
+            <p className="text-lg font-medium">{t("commands.noSelected")}</p>
             <p className="text-sm">
-              Select a command from the list or create a new one
+              {t("commands.selectHint")}
             </p>
           </div>
         ) : (
@@ -295,46 +340,46 @@ export default function CommandsPage() {
               )}
 
               <div className="space-y-1.5">
-                <Label htmlFor="cmd-filename">Filename</Label>
+                <Label htmlFor="cmd-filename">{t("commands.form.filename")}</Label>
                 <Input
                   id="cmd-filename"
                   value={editCommand.filename}
                   onChange={(e) => updateField("filename", e.target.value)}
-                  placeholder="my-command.md"
+                  placeholder={t("commands.form.filenamePlaceholder")}
                   readOnly={!isNew}
                   className={cn(!isNew && "opacity-60")}
                 />
                 {slug_preview && (
                   <p className="text-xs text-muted-foreground">
-                    Slug: <span className="font-mono">/{slug_preview}</span>
+                    {t("commands.slug")}: <span className="font-mono">/{slug_preview}</span>
                   </p>
                 )}
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="cmd-desc">Description</Label>
+                <Label htmlFor="cmd-desc">{t("commands.form.description")}</Label>
                 <textarea
                   id="cmd-desc"
                   value={editCommand.description}
                   onChange={(e) => updateField("description", e.target.value)}
-                  placeholder="What does this command do?"
+                  placeholder={t("commands.form.descriptionPlaceholder")}
                   rows={2}
                   className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="cmd-hint">Argument Hint</Label>
+                <Label htmlFor="cmd-hint">{t("commands.form.argumentHint")}</Label>
                 <Input
                   id="cmd-hint"
                   value={editCommand.argumentHint}
                   onChange={(e) => updateField("argumentHint", e.target.value)}
-                  placeholder="e.g. <file_path> [options]"
+                  placeholder={t("commands.form.argumentHintPlaceholder")}
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label>Command Type</Label>
+                <Label>{t("commands.form.commandType")}</Label>
                 <Select
                   value={editCommand.commandType}
                   onValueChange={(v) =>
@@ -345,14 +390,14 @@ export default function CommandsPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="prompt">Prompt</SelectItem>
-                    <SelectItem value="tool">Tool</SelectItem>
+                    <SelectItem value="prompt">{t("commands.form.typePrompt")}</SelectItem>
+                    <SelectItem value="tool">{t("commands.form.typeTool")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="space-y-1.5">
-                <Label>Scope</Label>
+                <Label>{t("commands.form.scope")}</Label>
                 <Select
                   value={
                     editCommand.scope.type === "global"
@@ -371,7 +416,7 @@ export default function CommandsPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="global">Global</SelectItem>
+                    <SelectItem value="global">{t("common.global")}</SelectItem>
                     {projects.map((p: Project) => (
                       <SelectItem key={p.path} value={p.path}>
                         {p.name}
@@ -382,12 +427,12 @@ export default function CommandsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="cmd-body">Body</Label>
+                <Label htmlFor="cmd-body">{t("commands.form.body")}</Label>
                 <textarea
                   id="cmd-body"
                   value={editCommand.body}
                   onChange={(e) => updateField("body", e.target.value)}
-                  placeholder="Enter the command prompt / template..."
+                  placeholder={t("commands.form.bodyPlaceholder")}
                   rows={12}
                   className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-xs shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 />
@@ -403,7 +448,7 @@ export default function CommandsPage() {
                   ) : (
                     <Save className="mr-1 h-3 w-3" />
                   )}
-                  Save
+                  {t("common.save")}
                 </Button>
                 {!isNew && selectedCommand && (
                   <Button
@@ -411,7 +456,7 @@ export default function CommandsPage() {
                     onClick={() => setDeleteDialogOpen(true)}
                   >
                     <Trash2 className="mr-1 h-3 w-3" />
-                    Delete
+                    {t("common.delete")}
                   </Button>
                 )}
               </div>
@@ -424,10 +469,9 @@ export default function CommandsPage() {
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete Command</DialogTitle>
+            <DialogTitle>{t("commands.deleteCommand")}</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete &quot;/{selectedCommand?.name}&quot;?
-              This action cannot be undone.
+              {t("commands.deleteConfirmWithName", { name: selectedCommand?.name })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -435,7 +479,7 @@ export default function CommandsPage() {
               variant="outline"
               onClick={() => setDeleteDialogOpen(false)}
             >
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               variant="destructive"
@@ -443,11 +487,59 @@ export default function CommandsPage() {
               disabled={saving}
             >
               {saving && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-              Delete
+              {t("common.delete")}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Create Mode Selection Dialog */}
+      <Dialog open={createModeDialogOpen} onOpenChange={setCreateModeDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("commands.newCommand")}</DialogTitle>
+            <DialogDescription>
+              {t("createMode.description")}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <Button
+              variant="outline"
+              className="h-auto flex-col items-start gap-2 p-4 text-left"
+              onClick={handleAiCreate}
+            >
+              <div className="flex items-center gap-2">
+                <Wand2 className="h-5 w-5 text-purple-500" />
+                <span className="font-semibold">{t("createMode.aiGenerate")}</span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {t("createMode.aiGenerateDescription")}
+              </p>
+            </Button>
+            <Button
+              variant="outline"
+              className="h-auto flex-col items-start gap-2 p-4 text-left"
+              onClick={handleManualCreate}
+            >
+              <div className="flex items-center gap-2">
+                <PenLine className="h-5 w-5 text-blue-500" />
+                <span className="font-semibold">{t("createMode.manualCreate")}</span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {t("createMode.manualCreateDescription")}
+              </p>
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* AI Generate Dialog */}
+      <AiGenerateDialog
+        open={aiGenerateDialogOpen}
+        onOpenChange={setAiGenerateDialogOpen}
+        configType="command"
+        onGenerated={handleAiGenerated}
+      />
     </div>
   );
 }

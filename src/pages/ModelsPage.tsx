@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Brain,
   Plus,
@@ -87,6 +88,7 @@ function providerColor(provider: Provider): string {
 }
 
 export default function ModelsPage() {
+  const { t } = useTranslation();
   const { data: models = [], isLoading: loading } = useModels();
   const { data: defaultSettings } = useModelDefaults();
   const saveModelMutation = useSaveModel();
@@ -231,14 +233,14 @@ export default function ModelsPage() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Models</h1>
+            <h1 className="text-3xl font-bold tracking-tight">{t("models.title")}</h1>
             <p className="text-muted-foreground">
-              Manage your BYOK (Bring Your Own Key) model configurations
+              {t("models.subtitle")}
             </p>
           </div>
           <Button onClick={openCreate}>
             <Plus className="mr-2 h-4 w-4" />
-            Add Model
+            {t("models.newModel")}
           </Button>
         </div>
 
@@ -258,14 +260,14 @@ export default function ModelsPage() {
             <CardContent className="flex flex-col items-center justify-center py-16">
               <Brain className="mb-3 h-12 w-12 text-muted-foreground opacity-30" />
               <p className="text-lg font-medium text-muted-foreground">
-                No models configured
+                {t("models.noModels")}
               </p>
               <p className="mb-4 text-sm text-muted-foreground">
-                Add a BYOK model to get started
+                {t("models.noModelsHint")}
               </p>
               <Button onClick={openCreate}>
                 <Plus className="mr-2 h-4 w-4" />
-                Add Model
+                {t("models.newModel")}
               </Button>
             </CardContent>
           </Card>
@@ -323,12 +325,12 @@ export default function ModelsPage() {
 
         {/* Default Model Settings */}
         <div>
-          <h2 className="mb-4 text-xl font-semibold">Default Model Settings</h2>
+          <h2 className="mb-4 text-xl font-semibold">{t("models.defaults.title")}</h2>
           <Card>
             <CardContent className="space-y-4 pt-6">
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label>Default Model</Label>
+                  <Label>{t("models.defaults.model")}</Label>
                   <Select
                     value={defaults.model || "__none__"}
                     onValueChange={(v) =>
@@ -336,10 +338,10 @@ export default function ModelsPage() {
                     }
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Select default model" />
+                      <SelectValue placeholder={t("models.defaults.selectModel")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="__none__">None</SelectItem>
+                      <SelectItem value="__none__">{t("common.none")}</SelectItem>
                       {models.map((m: CustomModel) => (
                         <SelectItem key={m.id || m.model} value={m.model}>
                           {m.displayName || m.model}
@@ -350,7 +352,7 @@ export default function ModelsPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>Reasoning Effort</Label>
+                  <Label>{t("models.defaults.reasoningEffort")}</Label>
                   <Select
                     value={defaults.reasoningEffort}
                     onValueChange={(v) =>
@@ -364,15 +366,15 @@ export default function ModelsPage() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="low">Low</SelectItem>
-                      <SelectItem value="medium">Medium</SelectItem>
-                      <SelectItem value="high">High</SelectItem>
+                      <SelectItem value="low">{t("models.defaults.effortLow")}</SelectItem>
+                      <SelectItem value="medium">{t("models.defaults.effortMedium")}</SelectItem>
+                      <SelectItem value="high">{t("models.defaults.effortHigh")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>Autonomy Mode</Label>
+                  <Label>{t("models.defaults.autonomyMode")}</Label>
                   <Select
                     value={defaults.autonomyMode}
                     onValueChange={(v) =>
@@ -386,15 +388,15 @@ export default function ModelsPage() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="full">Full</SelectItem>
-                      <SelectItem value="semi">Semi</SelectItem>
-                      <SelectItem value="manual">Manual</SelectItem>
+                      <SelectItem value="full">{t("models.defaults.autonomyFull")}</SelectItem>
+                      <SelectItem value="semi">{t("models.defaults.autonomySemi")}</SelectItem>
+                      <SelectItem value="manual">{t("models.defaults.autonomyManual")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>Spec Mode Reasoning Effort</Label>
+                  <Label>{t("models.defaults.specModeReasoningEffort")}</Label>
                   <Select
                     value={defaults.specModeReasoningEffort}
                     onValueChange={(v) =>
@@ -408,9 +410,9 @@ export default function ModelsPage() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="low">Low</SelectItem>
-                      <SelectItem value="medium">Medium</SelectItem>
-                      <SelectItem value="high">High</SelectItem>
+                      <SelectItem value="low">{t("models.defaults.effortLow")}</SelectItem>
+                      <SelectItem value="medium">{t("models.defaults.effortMedium")}</SelectItem>
+                      <SelectItem value="high">{t("models.defaults.effortHigh")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -423,7 +425,7 @@ export default function ModelsPage() {
                   ) : (
                     <Save className="mr-1 h-3 w-3" />
                   )}
-                  Save Defaults
+                  {t("models.defaults.saveDefaults")}
                 </Button>
               </div>
             </CardContent>
@@ -436,10 +438,10 @@ export default function ModelsPage() {
         <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editModel && editModel.index != null && editModel.index >= 0 ? "Edit Model" : "Add Model"}
+              {editModel && editModel.index != null && editModel.index >= 0 ? t("models.editModel") : t("models.newModel")}
             </DialogTitle>
             <DialogDescription>
-              Configure a BYOK model connection
+              {t("models.configureConnection")}
             </DialogDescription>
           </DialogHeader>
 
@@ -447,43 +449,43 @@ export default function ModelsPage() {
             <div className="space-y-4">
               {/* Basic Fields */}
               <div className="space-y-1.5">
-                <Label htmlFor="model-id">Model ID *</Label>
+                <Label htmlFor="model-id">{t("models.form.modelId")} *</Label>
                 <Input
                   id="model-id"
                   value={editModel.model}
                   onChange={(e) =>
                     setEditModel({ ...editModel, model: e.target.value })
                   }
-                  placeholder="e.g. claude-sonnet-4-20250514"
+                  placeholder={t("models.form.modelIdPlaceholder")}
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="model-display">Display Name</Label>
+                <Label htmlFor="model-display">{t("models.form.displayName")}</Label>
                 <Input
                   id="model-display"
                   value={editModel.displayName}
                   onChange={(e) =>
                     setEditModel({ ...editModel, displayName: e.target.value })
                   }
-                  placeholder="Optional friendly name"
+                  placeholder={t("models.form.displayNamePlaceholder")}
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="model-url">Base URL *</Label>
+                <Label htmlFor="model-url">{t("models.form.baseUrl")} *</Label>
                 <Input
                   id="model-url"
                   value={editModel.baseUrl}
                   onChange={(e) =>
                     setEditModel({ ...editModel, baseUrl: e.target.value })
                   }
-                  placeholder="https://api.anthropic.com"
+                  placeholder={t("models.form.baseUrlPlaceholder")}
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="model-key">API Key *</Label>
+                <Label htmlFor="model-key">{t("models.form.apiKey")} *</Label>
                 <div className="relative">
                   <Input
                     id="model-key"
@@ -492,7 +494,7 @@ export default function ModelsPage() {
                     onChange={(e) =>
                       setEditModel({ ...editModel, apiKey: e.target.value })
                     }
-                    placeholder="sk-..."
+                    placeholder={t("models.form.apiKeyPlaceholder")}
                     className="pr-10"
                   />
                   <Button
@@ -512,7 +514,7 @@ export default function ModelsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label>Provider</Label>
+                <Label>{t("models.form.provider")}</Label>
                 <Select
                   value={editModel.provider}
                   onValueChange={(v) =>
@@ -523,10 +525,10 @@ export default function ModelsPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="anthropic">Anthropic</SelectItem>
-                    <SelectItem value="openai">OpenAI</SelectItem>
+                    <SelectItem value="anthropic">{t("models.providers.anthropic")}</SelectItem>
+                    <SelectItem value="openai">{t("models.providers.openai")}</SelectItem>
                     <SelectItem value="generic-chat-completion-api">
-                      Generic Chat Completion API
+                      {t("models.providers.generic-chat-completion-api")}
                     </SelectItem>
                   </SelectContent>
                 </Select>
@@ -535,10 +537,10 @@ export default function ModelsPage() {
               {/* Advanced Section */}
               <Accordion type="single" collapsible>
                 <AccordionItem value="advanced">
-                  <AccordionTrigger>Advanced Settings</AccordionTrigger>
+                  <AccordionTrigger>{t("models.advancedSettings")}</AccordionTrigger>
                   <AccordionContent className="space-y-4">
                     <div className="space-y-1.5">
-                      <Label htmlFor="max-tokens">Max Output Tokens</Label>
+                      <Label htmlFor="max-tokens">{t("models.form.maxOutputTokens")}</Label>
                       <Input
                         id="max-tokens"
                         type="number"
@@ -549,12 +551,12 @@ export default function ModelsPage() {
                             maxOutputTokens: parseInt(e.target.value) || 0,
                           })
                         }
-                        placeholder="0 (use default)"
+                        placeholder={t("models.form.maxOutputTokensPlaceholder")}
                       />
                     </div>
 
                     <div className="flex items-center justify-between">
-                      <Label htmlFor="supports-images">Supports Images</Label>
+                      <Label htmlFor="supports-images">{t("models.form.supportsImages")}</Label>
                       <Switch
                         id="supports-images"
                         checked={editModel.supportsImages}
@@ -569,7 +571,7 @@ export default function ModelsPage() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label>Extra Args (JSON)</Label>
+                      <Label>{t("models.form.extraArgs")}</Label>
                       <textarea
                         value={extraArgsText}
                         onChange={(e) => setExtraArgsText(e.target.value)}
@@ -580,7 +582,7 @@ export default function ModelsPage() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label>Extra Headers</Label>
+                      <Label>{t("models.form.extraHeaders")}</Label>
                       <div className="space-y-2">
                         {Object.entries(editModel.extraHeaders ?? {}).map(
                           ([k, v]) => (
@@ -607,13 +609,13 @@ export default function ModelsPage() {
                           <Input
                             value={headerKey}
                             onChange={(e) => setHeaderKey(e.target.value)}
-                            placeholder="Header name"
+                            placeholder={t("models.form.headerName")}
                             className="h-8 text-xs"
                           />
                           <Input
                             value={headerValue}
                             onChange={(e) => setHeaderValue(e.target.value)}
-                            placeholder="Header value"
+                            placeholder={t("models.form.headerValue")}
                             className="h-8 text-xs"
                           />
                           <Button
@@ -644,7 +646,7 @@ export default function ModelsPage() {
                   ) : (
                     <Zap className="mr-1 h-3 w-3" />
                   )}
-                  Test Connection
+                  {t("models.testConnection")}
                 </Button>
                 {testResult && (
                   <div
@@ -669,7 +671,7 @@ export default function ModelsPage() {
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               onClick={handleSave}
@@ -685,7 +687,7 @@ export default function ModelsPage() {
               ) : (
                 <Save className="mr-1 h-3 w-3" />
               )}
-              Save
+              {t("common.save")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -695,10 +697,9 @@ export default function ModelsPage() {
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete Model</DialogTitle>
+            <DialogTitle>{t("models.deleteModel")}</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete this model? This action cannot be
-              undone.
+              {t("models.deleteConfirmFull")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -706,11 +707,11 @@ export default function ModelsPage() {
               variant="outline"
               onClick={() => setDeleteDialogOpen(false)}
             >
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button variant="destructive" onClick={handleDelete} disabled={saving}>
               {saving && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-              Delete
+              {t("common.delete")}
             </Button>
           </DialogFooter>
         </DialogContent>

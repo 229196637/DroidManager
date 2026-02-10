@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Webhook,
   Plus,
@@ -33,20 +34,20 @@ import type { HookCommand, HookMatcher, HooksConfig, ConfigScope, HookEventName,
 
 interface HookEventInfo {
   name: HookEventName;
-  label: string;
-  description: string;
+  labelKey: string;
+  descriptionKey: string;
 }
 
 const HOOK_EVENT_INFO: HookEventInfo[] = [
-  { name: "PreToolUse", label: "Pre Tool Use", description: "Triggered before a tool executes" },
-  { name: "PostToolUse", label: "Post Tool Use", description: "Triggered after a tool executes" },
-  { name: "Notification", label: "Notification", description: "Triggered on notifications" },
-  { name: "UserPromptSubmit", label: "User Prompt Submit", description: "Triggered when user submits a prompt" },
-  { name: "Stop", label: "Stop", description: "Triggered when execution stops" },
-  { name: "SubagentStop", label: "Subagent Stop", description: "Triggered when a subagent stops" },
-  { name: "PreCompact", label: "Pre Compact", description: "Triggered before context compaction" },
-  { name: "SessionStart", label: "Session Start", description: "Triggered when a session begins" },
-  { name: "SessionEnd", label: "Session End", description: "Triggered when a session ends" },
+  { name: "PreToolUse", labelKey: "hooks.events.PreToolUse", descriptionKey: "hooks.eventDescriptions.PreToolUse" },
+  { name: "PostToolUse", labelKey: "hooks.events.PostToolUse", descriptionKey: "hooks.eventDescriptions.PostToolUse" },
+  { name: "Notification", labelKey: "hooks.events.Notification", descriptionKey: "hooks.eventDescriptions.Notification" },
+  { name: "UserPromptSubmit", labelKey: "hooks.events.UserPromptSubmit", descriptionKey: "hooks.eventDescriptions.UserPromptSubmit" },
+  { name: "Stop", labelKey: "hooks.events.Stop", descriptionKey: "hooks.eventDescriptions.Stop" },
+  { name: "SubagentStop", labelKey: "hooks.events.SubagentStop", descriptionKey: "hooks.eventDescriptions.SubagentStop" },
+  { name: "PreCompact", labelKey: "hooks.events.PreCompact", descriptionKey: "hooks.eventDescriptions.PreCompact" },
+  { name: "SessionStart", labelKey: "hooks.events.SessionStart", descriptionKey: "hooks.eventDescriptions.SessionStart" },
+  { name: "SessionEnd", labelKey: "hooks.events.SessionEnd", descriptionKey: "hooks.eventDescriptions.SessionEnd" },
 ];
 
 function createBlankHookCommand(): HookCommand {
@@ -63,6 +64,7 @@ function createBlankMatcher(): HookMatcher {
 }
 
 export default function HooksPage() {
+  const { t } = useTranslation();
   const { data: projects = [] } = useProjects();
   const saveHooksMutation = useSaveHooks();
   const setHooksDisabledMutation = useSetHooksDisabled();
@@ -215,9 +217,9 @@ export default function HooksPage() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Hooks</h1>
+            <h1 className="text-3xl font-bold tracking-tight">{t("hooks.title")}</h1>
             <p className="text-muted-foreground">
-              Configure event-driven hook commands
+              {t("hooks.subtitle")}
             </p>
           </div>
           <Button onClick={handleSave} disabled={saving}>
@@ -226,7 +228,7 @@ export default function HooksPage() {
             ) : (
               <Save className="mr-2 h-4 w-4" />
             )}
-            Save Hooks
+            {t("hooks.saveHooks")}
           </Button>
         </div>
 
@@ -239,7 +241,7 @@ export default function HooksPage() {
         {/* Controls */}
         <div className="flex items-center gap-4">
           <div className="space-y-1.5">
-            <Label>Scope</Label>
+            <Label>{t("commands.form.scope")}</Label>
             <Select
               value={scopeValue}
               onValueChange={(v) => {
@@ -254,7 +256,7 @@ export default function HooksPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="global">Global</SelectItem>
+                <SelectItem value="global">{t("common.global")}</SelectItem>
                 {projects.map((p: Project) => (
                   <SelectItem key={p.path} value={p.path}>
                     {p.name}
@@ -271,15 +273,14 @@ export default function HooksPage() {
               onCheckedChange={handleToggleDisabled}
             />
             <Label htmlFor="hooks-disabled" className="text-sm">
-              Disable all hooks globally
+              {t("hooks.disableAll")}
             </Label>
           </div>
         </div>
 
         {hooksDisabled && (
           <div className="rounded-md border border-yellow-500/30 bg-yellow-500/10 p-3 text-sm text-yellow-400">
-            All hooks are currently disabled globally. Toggle the switch above to
-            re-enable them.
+            {t("hooks.disabledWarning")}
           </div>
         )}
 
@@ -305,9 +306,9 @@ export default function HooksPage() {
                     <div className="flex items-center gap-3">
                       <Webhook className="h-4 w-4 text-muted-foreground" />
                       <div className="text-left">
-                        <span className="font-medium">{eventInfo.label}</span>
+                        <span className="font-medium">{t(eventInfo.labelKey)}</span>
                         <p className="text-xs font-normal text-muted-foreground">
-                          {eventInfo.description}
+                          {t(eventInfo.descriptionKey)}
                         </p>
                       </div>
                       {hookCount > 0 && (
@@ -321,7 +322,7 @@ export default function HooksPage() {
                     <div className="space-y-3 pb-2">
                       {matchers.length === 0 ? (
                         <p className="py-4 text-center text-sm text-muted-foreground">
-                          No hooks configured for this event
+                          {t("hooks.noHooks")}
                         </p>
                       ) : (
                         matchers.map((matcher, matcherIdx) => (
@@ -329,7 +330,7 @@ export default function HooksPage() {
                             <CardHeader className="pb-3">
                               <div className="flex items-center justify-between">
                                 <CardTitle className="text-xs font-medium text-muted-foreground">
-                                  Matcher #{matcherIdx + 1}
+                                  {t("hooks.matcher")} #{matcherIdx + 1}
                                 </CardTitle>
                                 <Button
                                   variant="ghost"
@@ -344,7 +345,7 @@ export default function HooksPage() {
                             <CardContent className="space-y-3">
                               {/* Matcher Pattern */}
                               <div className="space-y-1.5">
-                                <Label className="text-xs">Matcher Pattern (optional)</Label>
+                                <Label className="text-xs">{t("hooks.matcherPattern")}</Label>
                                 <Input
                                   value={matcher.matcher ?? ""}
                                   onChange={(e) =>
@@ -354,7 +355,7 @@ export default function HooksPage() {
                                       e.target.value || undefined
                                     )
                                   }
-                                  placeholder="e.g. Read, Edit, *.ts (leave empty to match all)"
+                                  placeholder={t("hooks.matcherPlaceholder")}
                                   className="h-8 font-mono text-xs"
                                 />
                               </div>
@@ -364,7 +365,7 @@ export default function HooksPage() {
                               {/* Hook Commands */}
                               <div className="space-y-2">
                                 <div className="flex items-center justify-between">
-                                  <Label className="text-xs">Commands</Label>
+                                  <Label className="text-xs">{t("hooks.commands")}</Label>
                                   <Button
                                     variant="ghost"
                                     size="sm"
@@ -372,7 +373,7 @@ export default function HooksPage() {
                                     onClick={() => addHookCommand(eventInfo.name, matcherIdx)}
                                   >
                                     <Plus className="mr-1 h-2.5 w-2.5" />
-                                    Add Command
+                                    {t("hooks.addCommand")}
                                   </Button>
                                 </div>
 
@@ -385,7 +386,7 @@ export default function HooksPage() {
                                       <div className="flex gap-2">
                                         <div className="w-24">
                                           <Label className="text-[10px] text-muted-foreground">
-                                            Type
+                                            {t("hooks.type")}
                                           </Label>
                                           <Select
                                             value={hook.type}
@@ -406,7 +407,7 @@ export default function HooksPage() {
                                         </div>
                                         <div className="flex-1">
                                           <Label className="text-[10px] text-muted-foreground">
-                                            Command
+                                            {t("hooks.command")}
                                           </Label>
                                           <Input
                                             value={hook.command}
@@ -415,13 +416,13 @@ export default function HooksPage() {
                                                 command: e.target.value,
                                               })
                                             }
-                                            placeholder="e.g. echo 'hook fired' or https://..."
+                                            placeholder={t("hooks.commandPlaceholder")}
                                             className="h-7 font-mono text-xs"
                                           />
                                         </div>
                                         <div className="w-20">
                                           <Label className="text-[10px] text-muted-foreground">
-                                            Timeout
+                                            {t("hooks.timeout")}
                                           </Label>
                                           <Input
                                             type="number"
@@ -464,7 +465,7 @@ export default function HooksPage() {
                         onClick={() => addMatcher(eventInfo.name)}
                       >
                         <Plus className="mr-1 h-3 w-3" />
-                        Add Matcher
+                        {t("hooks.addMatcher")}
                       </Button>
                     </div>
                   </AccordionContent>

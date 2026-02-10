@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import {
   FileText,
@@ -21,10 +22,8 @@ import type { AgentsFile, ConfigScope } from "@/types";
 
 import Editor from "@monaco-editor/react";
 
-const TEMPLATE_SECTIONS: { label: string; content: string }[] = [
-  {
-    label: "Coding Guidelines",
-    content: `<coding_guidelines>
+const TEMPLATE_SECTIONS_KEYS = [
+  { labelKey: "agents.templates.codingGuidelines", content: `<coding_guidelines>
 # Coding Guidelines
 
 ## Style
@@ -34,47 +33,38 @@ const TEMPLATE_SECTIONS: { label: string; content: string }[] = [
 ## Architecture
 - Follow established patterns in the codebase
 - Keep modules focused and cohesive
-</coding_guidelines>`,
-  },
-  {
-    label: "Project Context",
-    content: `## Project Context
+</coding_guidelines>` },
+  { labelKey: "agents.templates.projectContext", content: `## Project Context
 
 This project is a [description]. Key technical details:
 
 - **Language**: 
 - **Framework**: 
 - **Architecture**: 
-`,
-  },
-  {
-    label: "Important Reminders",
-    content: `## Important Reminders
+` },
+  { labelKey: "agents.templates.importantReminders", content: `## Important Reminders
 
 - Always present your plan before writing code
 - Follow existing patterns in the codebase
 - Handle edge cases and error states
 - Write complete, production-ready code
-`,
-  },
-  {
-    label: "Testing Requirements",
-    content: `## Testing Requirements
+` },
+  { labelKey: "agents.templates.testingRequirements", content: `## Testing Requirements
 
 - Write tests for all new functionality
 - Cover normal flow, edge cases, and error conditions
 - Maintain existing test coverage
-`,
-  },
+` },
 ];
 
-function scopeLabel(scope: ConfigScope): string {
+function scopeLabel(scope: ConfigScope, t: (key: string) => string): string {
   return scope.type === "global"
-    ? "Global"
-    : scope.path.split(/[\\/]/).pop() ?? "Project";
+    ? t("common.global")
+    : scope.path.split(/[\\/]/).pop() ?? t("common.project");
 }
 
 export default function AgentsPage() {
+  const { t } = useTranslation();
   const [files, setFiles] = useState<AgentsFile[]>([]);
   const [selectedFile, setSelectedFile] = useState<AgentsFile | null>(null);
   const [content, setContent] = useState("");
@@ -148,7 +138,7 @@ export default function AgentsPage() {
       {/* Left Panel */}
       <div className="flex w-72 shrink-0 flex-col border-r">
         <div className="flex items-center justify-between p-3">
-          <h2 className="text-sm font-semibold">AGENTS.md Files</h2>
+          <h2 className="text-sm font-semibold">{t("agents.agentsFiles")}</h2>
         </div>
 
         <Separator />
@@ -163,7 +153,7 @@ export default function AgentsPage() {
               <div className="flex flex-col items-center justify-center py-10 text-center">
                 <FileText className="mb-2 h-8 w-8 text-muted-foreground" />
                 <p className="text-sm text-muted-foreground">
-                  No AGENTS.md files found
+                  {t("agents.noFiles")}
                 </p>
               </div>
             ) : (
@@ -182,7 +172,7 @@ export default function AgentsPage() {
                       <span className="font-medium">AGENTS.md</span>
                     </div>
                     <Badge variant="secondary" className="text-[10px]">
-                      {scopeLabel(file.scope)}
+                      {scopeLabel(file.scope, t)}
                     </Badge>
                   </div>
                   <p className="mt-1 truncate text-[10px] text-muted-foreground">
@@ -200,8 +190,8 @@ export default function AgentsPage() {
         {!selectedFile ? (
           <div className="flex h-full flex-col items-center justify-center text-muted-foreground">
             <FileText className="mb-4 h-16 w-16 opacity-20" />
-            <p className="text-lg font-medium">No file selected</p>
-            <p className="text-sm">Select an AGENTS.md file from the list</p>
+            <p className="text-lg font-medium">{t("agents.noSelected")}</p>
+            <p className="text-sm">{t("agents.selectFile")}</p>
           </div>
         ) : (
           <>
@@ -213,7 +203,7 @@ export default function AgentsPage() {
                 </span>
                 {dirty && (
                   <Badge variant="outline" className="text-[10px] text-yellow-400">
-                    Unsaved
+                    {t("agents.unsaved")}
                   </Badge>
                 )}
               </div>
@@ -222,16 +212,16 @@ export default function AgentsPage() {
                   <DropdownMenuTrigger asChild>
                     <Button variant="outline" size="sm">
                       <Plus className="mr-1 h-3 w-3" />
-                      Insert Template
+                      {t("agents.insertTemplate")}
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    {TEMPLATE_SECTIONS.map((tmpl) => (
+                    {TEMPLATE_SECTIONS_KEYS.map((tmpl) => (
                       <DropdownMenuItem
-                        key={tmpl.label}
+                        key={tmpl.labelKey}
                         onClick={() => insertTemplate(tmpl.content)}
                       >
-                        {tmpl.label}
+                        {t(tmpl.labelKey)}
                       </DropdownMenuItem>
                     ))}
                   </DropdownMenuContent>
@@ -246,7 +236,7 @@ export default function AgentsPage() {
                   ) : (
                     <Save className="mr-1 h-3 w-3" />
                   )}
-                  Save
+                  {t("common.save")}
                 </Button>
               </div>
             </div>

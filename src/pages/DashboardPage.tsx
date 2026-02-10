@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   Bot,
   Sparkles,
@@ -57,6 +58,7 @@ function StatCard({ title, value, icon: Icon, description, gradient }: StatCardP
 }
 
 export default function DashboardPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { data: projects = [], isLoading: projectsLoading } = useProjects();
   const { data: droids = [], isLoading: droidsLoading } = useDroids();
@@ -145,9 +147,9 @@ export default function DashboardPage() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-gradient">Dashboard</h1>
+            <h1 className="text-3xl font-bold tracking-tight text-gradient">{t("dashboard.title")}</h1>
             <p className="text-muted-foreground">
-              Overview of your Factory CLI configuration
+              {t("dashboard.subtitle")}
             </p>
           </div>
           <Button 
@@ -161,7 +163,7 @@ export default function DashboardPage() {
             ) : (
               <RefreshCw className="mr-2 h-4 w-4" />
             )}
-            Scan All Sources
+            {t("dashboard.scanAllSources")}
           </Button>
         </div>
 
@@ -171,45 +173,45 @@ export default function DashboardPage() {
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">
                 <Cloud className="h-4 w-4 text-muted-foreground" />
-                <CardTitle className="text-sm font-medium">All Sources Overview</CardTitle>
+                <CardTitle className="text-sm font-medium">{t("dashboard.allSourcesOverview")}</CardTitle>
               </div>
               <CardDescription className="text-xs">
-                Skills and Droids from Factory, Claude Code, and OpenCode
+                {t("dashboard.allSourcesDescription")}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-8">
                 <div className="text-center">
                   <div className="text-lg font-bold text-gradient">{cachedSkills.length}</div>
-                  <div className="text-xs text-muted-foreground">Total Skills</div>
+                  <div className="text-xs text-muted-foreground">{t("dashboard.totalSkills")}</div>
                 </div>
                 <div className="text-center">
                   <div className="text-lg font-bold">{cachedDroids.length}</div>
-                  <div className="text-xs text-muted-foreground">Total Droids</div>
+                  <div className="text-xs text-muted-foreground">{t("dashboard.totalDroids")}</div>
                 </div>
                 <div className="text-center">
                   <div className="text-lg font-bold text-purple-400">{factorySkills}</div>
-                  <div className="text-xs text-muted-foreground">Factory Skills</div>
+                  <div className="text-xs text-muted-foreground">{t("dashboard.factorySkills")}</div>
                 </div>
                 <div className="text-center">
                   <div className="text-lg font-bold text-purple-400">{factoryDroids}</div>
-                  <div className="text-xs text-muted-foreground">Factory Droids</div>
+                  <div className="text-xs text-muted-foreground">{t("dashboard.factoryDroids")}</div>
                 </div>
                 <div className="text-center">
                   <div className="text-lg font-bold text-orange-400">{claudeSkills}</div>
-                  <div className="text-xs text-muted-foreground">Claude Skills</div>
+                  <div className="text-xs text-muted-foreground">{t("dashboard.claudeSkills")}</div>
                 </div>
                 <div className="text-center">
                   <div className="text-lg font-bold text-orange-400">{claudeDroids}</div>
-                  <div className="text-xs text-muted-foreground">Claude Agents</div>
+                  <div className="text-xs text-muted-foreground">{t("dashboard.claudeAgents")}</div>
                 </div>
                 <div className="text-center">
                   <div className="text-lg font-bold text-cyan-400">{opencodeSkills}</div>
-                  <div className="text-xs text-muted-foreground">OpenCode Skills</div>
+                  <div className="text-xs text-muted-foreground">{t("dashboard.opencodeSkills")}</div>
                 </div>
                 <div className="text-center">
                   <div className="text-lg font-bold text-cyan-400">{opencodeDroids}</div>
-                  <div className="text-xs text-muted-foreground">OpenCode Droids</div>
+                  <div className="text-xs text-muted-foreground">{t("dashboard.opencodeDroids")}</div>
                 </div>
               </div>
             </CardContent>
@@ -219,40 +221,40 @@ export default function DashboardPage() {
         {/* Stats Grid */}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           <StatCard
-            title="Droids"
+            title={t("dashboard.stats.droids")}
             value={droids.length}
             icon={Bot}
-            description={`${global_droids} global · ${project_droids} project`}
+            description={t("dashboard.droidsScopeDesc", { global: global_droids, project: project_droids })}
           />
           <StatCard
-            title="Skills"
+            title={t("dashboard.stats.skills")}
             value={skills.length}
             icon={Sparkles}
-            description="Custom skills configured"
+            description={t("dashboard.skillsDesc")}
           />
           <StatCard
-            title="Commands"
+            title={t("dashboard.stats.commands")}
             value={commands.length}
             icon={Terminal}
-            description="Slash commands available"
+            description={t("dashboard.commandsDesc")}
           />
           <StatCard
-            title="Hook Events"
+            title={t("dashboard.hookEvents")}
             value={hooksCount}
             icon={Webhook}
-            description="Hook commands configured"
+            description={t("dashboard.hookEventsDesc")}
           />
           <StatCard
-            title="Models"
+            title={t("dashboard.stats.models")}
             value={models.length}
             icon={Brain}
-            description="BYOK models registered"
+            description={t("dashboard.modelsDesc")}
           />
           <StatCard
-            title="Projects"
+            title={t("dashboard.stats.projects")}
             value={projects.length}
             icon={FolderOpen}
-            description="Registered project directories"
+            description={t("dashboard.projectsDesc")}
           />
         </div>
 
@@ -262,9 +264,9 @@ export default function DashboardPage() {
         <div>
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <h2 className="text-xl font-semibold">Recent Projects</h2>
+              <h2 className="text-xl font-semibold">{t("dashboard.recentProjects")}</h2>
               <p className="text-sm text-muted-foreground">
-                Registered project directories and their configurations
+                {t("dashboard.recentProjectsDesc")}
               </p>
             </div>
             <Button
@@ -272,7 +274,7 @@ export default function DashboardPage() {
               size="sm"
               onClick={() => navigate("/settings")}
             >
-              Manage
+              {t("dashboard.manage")}
               <ArrowRight className="ml-1 h-3 w-3" />
             </Button>
           </div>
@@ -282,7 +284,7 @@ export default function DashboardPage() {
               <CardContent className="flex flex-col items-center justify-center py-10">
                 <FolderOpen className="mb-3 h-10 w-10 text-muted-foreground" />
                 <p className="text-sm text-muted-foreground">
-                  No projects registered yet
+                  {t("dashboard.noProjects")}
                 </p>
                 <Button
                   variant="outline"
@@ -291,7 +293,7 @@ export default function DashboardPage() {
                   onClick={() => navigate("/settings")}
                 >
                   <Plus className="mr-1 h-3 w-3" />
-                  Add Project
+                  {t("settings.addProject")}
                 </Button>
               </CardContent>
             </Card>
@@ -325,15 +327,15 @@ export default function DashboardPage() {
                     <div className="flex gap-4 text-xs text-muted-foreground">
                       <span className="flex items-center gap-1">
                         <Bot className="h-3 w-3" />
-                        {project.droidCount} droids
+                        {project.droidCount} {t("dashboard.stats.droids").toLowerCase()}
                       </span>
                       <span className="flex items-center gap-1">
                         <Sparkles className="h-3 w-3" />
-                        {project.skillCount} skills
+                        {project.skillCount} {t("dashboard.stats.skills").toLowerCase()}
                       </span>
                       <span className="flex items-center gap-1">
                         <Terminal className="h-3 w-3" />
-                        {project.commandCount} cmds
+                        {project.commandCount} {t("dashboard.cmds")}
                       </span>
                     </div>
                   </CardContent>
@@ -347,27 +349,27 @@ export default function DashboardPage() {
 
         {/* Quick Actions */}
         <div>
-          <h2 className="mb-4 text-xl font-semibold">Quick Actions</h2>
+          <h2 className="mb-4 text-xl font-semibold">{t("dashboard.quickActions")}</h2>
           <div className="flex flex-wrap gap-3">
             <Button variant="gradient" onClick={() => navigate("/droids")}>
               <Bot className="mr-2 h-4 w-4" />
-              New Droid
+              {t("droids.newDroid")}
             </Button>
             <Button variant="gradient" onClick={() => navigate("/models")}>
               <Brain className="mr-2 h-4 w-4" />
-              Add Model
+              {t("models.newModel")}
             </Button>
             <Button variant="outline" onClick={() => navigate("/skills")}>
               <Sparkles className="mr-2 h-4 w-4" />
-              New Skill
+              {t("skills.newSkill")}
             </Button>
             <Button variant="outline" onClick={() => navigate("/commands")}>
               <Terminal className="mr-2 h-4 w-4" />
-              New Command
+              {t("commands.newCommand")}
             </Button>
             <Button variant="outline" onClick={() => navigate("/agents")}>
               <FolderOpen className="mr-2 h-4 w-4" />
-              Edit AGENTS.md
+              {t("dashboard.editAgents")}
             </Button>
           </div>
         </div>

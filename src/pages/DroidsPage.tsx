@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Bot,
   Search,
@@ -7,6 +8,8 @@ import {
   Save,
   Loader2,
   FileCode,
+  Wand2,
+  PenLine,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +36,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useDroids, useSaveDroid, useDeleteDroid, useProjects } from "@/hooks";
 import { ModelSelector } from "@/components/ModelSelector";
+import { AiGenerateDialog } from "@/components/AiGenerateDialog";
 import type { Droid, ConfigScope, ToolsConfig, Project } from "@/types";
 
 import Editor from "@monaco-editor/react";
@@ -48,10 +52,6 @@ function createBlankDroid(): Droid {
     scope: { type: "global" },
     filePath: "",
   };
-}
-
-function scopeLabel(scope: ConfigScope): string {
-  return scope.type === "global" ? "Global" : scope.path.split(/[\\/]/).pop() ?? "Project";
 }
 
 function droidToMarkdown(droid: Droid): string {
@@ -76,8 +76,15 @@ function droidToMarkdown(droid: Droid): string {
 }
 
 export default function DroidsPage() {
+  const { t } = useTranslation();
   const { data: droids = [], isLoading: loading } = useDroids();
   const { data: projects = [] } = useProjects();
+
+  const scopeLabel = (scope: ConfigScope): string => {
+    return scope.type === "global"
+      ? t("common.global")
+      : scope.path.split(/[\\/]/).pop() ?? t("common.project");
+  };
   const saveDroidMutation = useSaveDroid();
   const deleteDroidMutation = useDeleteDroid();
 
@@ -90,6 +97,10 @@ export default function DroidsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sourceContent, setSourceContent] = useState("");
+  
+  // Create mode selection
+  const [createModeDialogOpen, setCreateModeDialogOpen] = useState(false);
+  const [aiGenerateDialogOpen, setAiGenerateDialogOpen] = useState(false);
 
   useEffect(() => {
     if (selectedDroid) {
@@ -122,9 +133,46 @@ export default function DroidsPage() {
   }, [droids, scopeFilter, search]);
 
   const handleNew = () => {
+    setCreateModeDialogOpen(true);
+  };
+
+  const handleManualCreate = () => {
+    setCreateModeDialogOpen(false);
     const blank = createBlankDroid();
     setEditDroid(blank);
     setSourceContent(droidToMarkdown(blank));
+    setIsNew(true);
+    setSelectedDroid(null);
+  };
+
+  const handleAiCreate = () => {
+    setCreateModeDialogOpen(false);
+    setAiGenerateDialogOpen(true);
+  };
+
+  const handleAiGenerated = (config: unknown) => {
+    const generated = config as {
+      name?: string;
+      description?: string;
+      model?: string;
+      reasoningEffort?: string;
+      tools?: ToolsConfig;
+      body?: string;
+    };
+    
+    const generatedDroid: Droid = {
+      name: generated.name || "new-droid",
+      description: generated.description || "",
+      model: generated.model || "",
+      reasoningEffort: generated.reasoningEffort || "",
+      tools: generated.tools || { type: "all" },
+      body: generated.body || "",
+      scope: { type: "global" },
+      filePath: "",
+    };
+    
+    setEditDroid(generatedDroid);
+    setSourceContent(droidToMarkdown(generatedDroid));
     setIsNew(true);
     setSelectedDroid(null);
   };
@@ -183,7 +231,7 @@ export default function DroidsPage() {
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search droids..."
+              placeholder={t("droids.searchPlaceholder")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-9"
@@ -195,11 +243,11 @@ export default function DroidsPage() {
         <div className="px-3 pb-2">
           <Select value={scopeFilter} onValueChange={setScopeFilter}>
             <SelectTrigger className="h-8 text-xs">
-              <SelectValue placeholder="Filter by scope" />
+              <SelectValue placeholder={t("droids.filterByScope")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Scopes</SelectItem>
-              <SelectItem value="global">Global</SelectItem>
+              <SelectItem value="all">{t("droids.allScopes")}</SelectItem>
+              <SelectItem value="global">{t("common.global")}</SelectItem>
               {projects.map((p: Project) => (
                 <SelectItem key={p.path} value={p.path}>
                   {p.name}
@@ -221,7 +269,7 @@ export default function DroidsPage() {
             ) : filtered_droids.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-10 text-center">
                 <Bot className="mb-2 h-8 w-8 text-muted-foreground" />
-                <p className="text-sm text-muted-foreground">No droids found</p>
+                <p className="text-sm text-muted-foreground">{t("droids.noDroids")}</p>
               </div>
             ) : (
               filtered_droids.map((droid) => (
@@ -265,7 +313,7 @@ export default function DroidsPage() {
         <div className="p-2">
           <Button onClick={handleNew} className="w-full" size="sm">
             <Plus className="mr-1 h-3 w-3" />
-            New Droid
+            {t("droids.newDroid")}
           </Button>
         </div>
       </div>
@@ -275,15 +323,15 @@ export default function DroidsPage() {
         {!editDroid ? (
           <div className="flex h-full flex-col items-center justify-center text-muted-foreground">
             <Bot className="mb-4 h-16 w-16 opacity-20" />
-            <p className="text-lg font-medium">No droid selected</p>
-            <p className="text-sm">Select a droid from the list or create a new one</p>
+            <p className="text-lg font-medium">{t("droids.noDroidSelected")}</p>
+            <p className="text-sm">{t("droids.selectDroid")}</p>
           </div>
         ) : (
           <Tabs defaultValue="form" className="flex h-full flex-col">
             <div className="flex items-center justify-between border-b px-4 py-2">
               <TabsList>
-                <TabsTrigger value="form">Form</TabsTrigger>
-                <TabsTrigger value="source">Source</TabsTrigger>
+                <TabsTrigger value="form">{t("droids.formTab")}</TabsTrigger>
+                <TabsTrigger value="source">{t("droids.sourceTab")}</TabsTrigger>
               </TabsList>
               {error && (
                 <p className="text-xs text-destructive">{error}</p>
@@ -296,12 +344,12 @@ export default function DroidsPage() {
                 <div className="space-y-4 p-4">
                   {/* Name */}
                   <div className="space-y-1.5">
-                    <Label htmlFor="droid-name">Name</Label>
+                    <Label htmlFor="droid-name">{t("droids.form.name")}</Label>
                     <Input
                       id="droid-name"
                       value={editDroid.name}
                       onChange={(e) => updateField("name", e.target.value)}
-                      placeholder="my-droid"
+                      placeholder={t("droids.form.namePlaceholder")}
                       readOnly={!isNew}
                       className={cn(!isNew && "opacity-60")}
                     />
@@ -309,12 +357,12 @@ export default function DroidsPage() {
 
                   {/* Description */}
                   <div className="space-y-1.5">
-                    <Label htmlFor="droid-desc">Description</Label>
+                    <Label htmlFor="droid-desc">{t("droids.form.description")}</Label>
                     <textarea
                       id="droid-desc"
                       value={editDroid.description}
                       onChange={(e) => updateField("description", e.target.value)}
-                      placeholder="What does this droid do?"
+                      placeholder={t("droids.form.descriptionPlaceholder")}
                       rows={2}
                       className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     />
@@ -322,7 +370,7 @@ export default function DroidsPage() {
 
                   {/* Model */}
                   <div className="space-y-1.5">
-                    <Label>Model</Label>
+                    <Label>{t("droids.form.model")}</Label>
                     <ModelSelector
                       value={editDroid.model || "inherit"}
                       onChange={(v) => updateField("model", v === "inherit" ? "" : v)}
@@ -332,7 +380,7 @@ export default function DroidsPage() {
 
                   {/* Reasoning Effort */}
                   <div className="space-y-1.5">
-                    <Label>Reasoning Effort</Label>
+                    <Label>{t("droids.form.reasoningEffort")}</Label>
                     <Select
                       value={editDroid.reasoningEffort || "off"}
                       onValueChange={(v) =>
@@ -343,17 +391,17 @@ export default function DroidsPage() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="off">Off (default)</SelectItem>
-                        <SelectItem value="low">Low</SelectItem>
-                        <SelectItem value="medium">Medium</SelectItem>
-                        <SelectItem value="high">High</SelectItem>
+                        <SelectItem value="off">{t("droids.form.reasoningOff")}</SelectItem>
+                        <SelectItem value="low">{t("droids.form.reasoningLow")}</SelectItem>
+                        <SelectItem value="medium">{t("droids.form.reasoningMedium")}</SelectItem>
+                        <SelectItem value="high">{t("droids.form.reasoningHigh")}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
                   {/* Tools Config */}
                   <div className="space-y-1.5">
-                    <Label>Tools</Label>
+                    <Label>{t("droids.form.tools")}</Label>
                     <Select
                       value={editDroid.tools.type}
                       onValueChange={(v) => {
@@ -367,9 +415,9 @@ export default function DroidsPage() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="all">All Tools</SelectItem>
-                        <SelectItem value="category">By Category</SelectItem>
-                        <SelectItem value="explicit">Explicit List</SelectItem>
+                        <SelectItem value="all">{t("droids.form.toolsAll")}</SelectItem>
+                        <SelectItem value="category">{t("droids.form.toolsCategory")}</SelectItem>
+                        <SelectItem value="explicit">{t("droids.form.toolsExplicit")}</SelectItem>
                       </SelectContent>
                     </Select>
                     {editDroid.tools.type === "category" && (
@@ -378,7 +426,7 @@ export default function DroidsPage() {
                         onChange={(e) =>
                           updateTools({ type: "category", value: e.target.value })
                         }
-                        placeholder="e.g. filesystem, git"
+                        placeholder={t("droids.form.categoryPlaceholder")}
                         className="mt-1.5"
                       />
                     )}
@@ -394,7 +442,7 @@ export default function DroidsPage() {
                               .filter(Boolean),
                           })
                         }
-                        placeholder="One tool per line"
+                        placeholder={t("droids.form.toolsPerLine")}
                         rows={3}
                         className="mt-1.5 flex w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-xs shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                       />
@@ -403,7 +451,7 @@ export default function DroidsPage() {
 
                   {/* Scope */}
                   <div className="space-y-1.5">
-                    <Label>Scope</Label>
+                    <Label>{t("droids.scope")}</Label>
                     <Select
                       value={
                         editDroid.scope.type === "global"
@@ -422,7 +470,7 @@ export default function DroidsPage() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="global">Global</SelectItem>
+                        <SelectItem value="global">{t("common.global")}</SelectItem>
                         {projects.map((p: Project) => (
                           <SelectItem key={p.path} value={p.path}>
                             {p.name}
@@ -434,12 +482,12 @@ export default function DroidsPage() {
 
                   {/* Body / Prompt */}
                   <div className="space-y-1.5">
-                    <Label htmlFor="droid-body">System Prompt</Label>
+                    <Label htmlFor="droid-body">{t("droids.form.body")}</Label>
                     <textarea
                       id="droid-body"
                       value={editDroid.body}
                       onChange={(e) => updateField("body", e.target.value)}
-                      placeholder="Enter the droid's system prompt / instructions..."
+                      placeholder={t("droids.form.bodyPlaceholder")}
                       rows={12}
                       className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-xs shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     />
@@ -453,7 +501,7 @@ export default function DroidsPage() {
                       ) : (
                         <Save className="mr-1 h-3 w-3" />
                       )}
-                      Save
+                      {t("common.save")}
                     </Button>
                     {!isNew && selectedDroid && (
                       <Button
@@ -461,7 +509,7 @@ export default function DroidsPage() {
                         onClick={() => setDeleteDialogOpen(true)}
                       >
                         <Trash2 className="mr-1 h-3 w-3" />
-                        Delete
+                        {t("common.delete")}
                       </Button>
                     )}
                   </div>
@@ -499,7 +547,7 @@ export default function DroidsPage() {
                     ) : (
                       <FileCode className="mr-1 h-3 w-3" />
                     )}
-                    Save from Source
+                    {t("droids.saveFromSource")}
                   </Button>
                 </div>
               </div>
@@ -512,10 +560,9 @@ export default function DroidsPage() {
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete Droid</DialogTitle>
+            <DialogTitle>{t("droids.deleteDroid")}</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete &quot;{selectedDroid?.name}&quot;? This
-              action cannot be undone.
+              {t("droids.deleteConfirm")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -523,15 +570,63 @@ export default function DroidsPage() {
               variant="outline"
               onClick={() => setDeleteDialogOpen(false)}
             >
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button variant="destructive" onClick={handleDelete} disabled={saving}>
               {saving && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-              Delete
+              {t("common.delete")}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Create Mode Selection Dialog */}
+      <Dialog open={createModeDialogOpen} onOpenChange={setCreateModeDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("droids.newDroid")}</DialogTitle>
+            <DialogDescription>
+              {t("createMode.description")}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <Button
+              variant="outline"
+              className="h-auto flex-col items-start gap-2 p-4 text-left"
+              onClick={handleAiCreate}
+            >
+              <div className="flex items-center gap-2">
+                <Wand2 className="h-5 w-5 text-purple-500" />
+                <span className="font-semibold">{t("createMode.aiGenerate")}</span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {t("createMode.aiGenerateDescription")}
+              </p>
+            </Button>
+            <Button
+              variant="outline"
+              className="h-auto flex-col items-start gap-2 p-4 text-left"
+              onClick={handleManualCreate}
+            >
+              <div className="flex items-center gap-2">
+                <PenLine className="h-5 w-5 text-blue-500" />
+                <span className="font-semibold">{t("createMode.manualCreate")}</span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {t("createMode.manualCreateDescription")}
+              </p>
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* AI Generate Dialog */}
+      <AiGenerateDialog
+        open={aiGenerateDialogOpen}
+        onOpenChange={setAiGenerateDialogOpen}
+        configType="droid"
+        onGenerated={handleAiGenerated}
+      />
     </div>
   );
 }

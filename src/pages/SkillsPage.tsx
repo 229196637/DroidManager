@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { useProjects, useSkills, useSaveSkill, useDeleteSkill } from "@/hooks";
+import { AiGenerateDialog } from "@/components/AiGenerateDialog";
 import type { Skill, ConfigScope, Project } from "@/types";
 
 function createBlankSkill(): Skill {
@@ -49,18 +50,18 @@ function createBlankSkill(): Skill {
   };
 }
 
-function scopeLabel(scope: ConfigScope): string {
-  return scope.type === "global"
-    ? "Global"
-    : scope.path.split(/[\\/]/).pop() ?? "Project";
-}
-
 export default function SkillsPage() {
   const { t } = useTranslation();
   const { data: projects = [] } = useProjects();
   const { data: skills = [], isLoading: loading } = useSkills();
   const saveSkillMutation = useSaveSkill();
   const deleteSkillMutation = useDeleteSkill();
+
+  const scopeLabel = (scope: ConfigScope): string => {
+    return scope.type === "global"
+      ? t("common.global")
+      : scope.path.split(/[\\/]/).pop() ?? t("common.project");
+  };
 
   const [selectedSkill, setSelectedSkill] = useState<Skill | null>(null);
   const [editSkill, setEditSkill] = useState<Skill | null>(null);
@@ -74,8 +75,6 @@ export default function SkillsPage() {
   // New skill creation mode selection
   const [createModeDialogOpen, setCreateModeDialogOpen] = useState(false);
   const [aiGenerateDialogOpen, setAiGenerateDialogOpen] = useState(false);
-  const [aiPrompt, setAiPrompt] = useState("");
-  const [aiGenerating, setAiGenerating] = useState(false);
 
   useEffect(() => {
     if (selectedSkill) {
@@ -131,44 +130,32 @@ export default function SkillsPage() {
 
   const handleAiCreate = () => {
     setCreateModeDialogOpen(false);
-    setAiPrompt("");
     setAiGenerateDialogOpen(true);
   };
 
-  const handleAiGenerate = async () => {
-    if (!aiPrompt.trim()) return;
-    setAiGenerating(true);
-    setError(null);
+  const handleAiGenerated = (config: unknown) => {
+    const generated = config as {
+      name?: string;
+      description?: string;
+      argumentHint?: string;
+      allowedTools?: string[];
+      body?: string;
+    };
     
-    try {
-      // Parse the AI prompt to extract skill info
-      // Format: [skill-name] [description]
-      const parts = aiPrompt.trim().split(/\s+/);
-      const skillName = parts[0]?.toLowerCase().replace(/[^a-z0-9-]/g, '-') || 'new-skill';
-      const description = parts.slice(1).join(' ') || aiPrompt;
-      
-      // Create a skill with AI-suggested content
-      const generatedSkill: Skill = {
-        name: skillName,
-        description: description,
-        allowedTools: ['Read', 'Write', 'Edit', 'LS', 'Glob'],
-        argumentHint: '[input]',
-        body: `# ${skillName}\n\n${description}\n\n## Instructions\n\nYou are an AI assistant that helps with: ${description}\n\n## Guidelines\n\n1. Understand the user's request\n2. Provide helpful and accurate assistance\n3. Follow best practices\n\n## Example Usage\n\nUser provides input, and you respond accordingly.`,
-        scope: { type: 'global' },
-        dirPath: '',
-        supportingFiles: [],
-      };
-      
-      setEditSkill(generatedSkill);
-      setIsNew(true);
-      setSelectedSkill(null);
-      setAiGenerateDialogOpen(false);
-      setAiPrompt("");
-    } catch (err) {
-      setError(String(err));
-    } finally {
-      setAiGenerating(false);
-    }
+    const generatedSkill: Skill = {
+      name: generated.name || "new-skill",
+      description: generated.description || "",
+      allowedTools: generated.allowedTools || [],
+      argumentHint: generated.argumentHint || "",
+      body: generated.body || "",
+      scope: { type: "global" },
+      dirPath: "",
+      supportingFiles: [],
+    };
+    
+    setEditSkill(generatedSkill);
+    setIsNew(true);
+    setSelectedSkill(null);
   };
 
   const handleSave = async () => {
@@ -218,7 +205,7 @@ export default function SkillsPage() {
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search skills..."
+              placeholder={t("skills.searchPlaceholder")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-9"
@@ -229,11 +216,11 @@ export default function SkillsPage() {
         <div className="px-3 pb-2">
           <Select value={scopeFilter} onValueChange={setScopeFilter}>
             <SelectTrigger className="h-8 text-xs">
-              <SelectValue placeholder="Filter by scope" />
+              <SelectValue placeholder={t("skills.filterByScope")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Scopes</SelectItem>
-              <SelectItem value="global">Global</SelectItem>
+              <SelectItem value="all">{t("skills.allScopes")}</SelectItem>
+              <SelectItem value="global">{t("common.global")}</SelectItem>
               {projects.map((p: Project) => (
                 <SelectItem key={p.path} value={p.path}>
                   {p.name}
@@ -254,7 +241,7 @@ export default function SkillsPage() {
             ) : filtered_skills.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-10 text-center">
                 <Sparkles className="mb-2 h-8 w-8 text-muted-foreground" />
-                <p className="text-sm text-muted-foreground">No skills found</p>
+                <p className="text-sm text-muted-foreground">{t("skills.noSkills")}</p>
               </div>
             ) : (
               Object.entries(grouped_skills).map(([group, items]) => (
@@ -297,7 +284,7 @@ export default function SkillsPage() {
         <div className="p-2">
           <Button onClick={handleNew} className="w-full" size="sm">
             <Plus className="mr-1 h-3 w-3" />
-            New Skill
+            {t("skills.newSkill")}
           </Button>
         </div>
       </div>
@@ -307,8 +294,8 @@ export default function SkillsPage() {
         {!editSkill ? (
           <div className="flex h-full flex-col items-center justify-center text-muted-foreground">
             <Sparkles className="mb-4 h-16 w-16 opacity-20" />
-            <p className="text-lg font-medium">No skill selected</p>
-            <p className="text-sm">Select a skill from the list or create a new one</p>
+            <p className="text-lg font-medium">{t("skills.noSkillSelected")}</p>
+            <p className="text-sm">{t("skills.selectSkill")}</p>
           </div>
         ) : (
           <ScrollArea className="h-full">
@@ -320,41 +307,41 @@ export default function SkillsPage() {
               )}
 
               <div className="space-y-1.5">
-                <Label htmlFor="skill-name">Name</Label>
+                <Label htmlFor="skill-name">{t("skills.form.name")}</Label>
                 <Input
                   id="skill-name"
                   value={editSkill.name}
                   onChange={(e) => updateField("name", e.target.value)}
-                  placeholder="my-skill"
+                  placeholder={t("skills.form.namePlaceholder")}
                   readOnly={!isNew}
                   className={cn(!isNew && "opacity-60")}
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="skill-desc">Description</Label>
+                <Label htmlFor="skill-desc">{t("skills.form.description")}</Label>
                 <textarea
                   id="skill-desc"
                   value={editSkill.description}
                   onChange={(e) => updateField("description", e.target.value)}
-                  placeholder="What does this skill do?"
+                  placeholder={t("skills.form.descriptionPlaceholder")}
                   rows={2}
                   className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="skill-hint">Argument Hint</Label>
+                <Label htmlFor="skill-hint">{t("skills.form.argumentHint")}</Label>
                 <Input
                   id="skill-hint"
                   value={editSkill.argumentHint}
                   onChange={(e) => updateField("argumentHint", e.target.value)}
-                  placeholder="e.g. <file_path>"
+                  placeholder={t("skills.form.argumentHintPlaceholder")}
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label>Scope</Label>
+                <Label>{t("droids.scope")}</Label>
                 <Select
                   value={
                     editSkill.scope.type === "global"
@@ -373,7 +360,7 @@ export default function SkillsPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="global">Global</SelectItem>
+                    <SelectItem value="global">{t("common.global")}</SelectItem>
                     {projects.map((p: Project) => (
                       <SelectItem key={p.path} value={p.path}>
                         {p.name}
@@ -384,7 +371,7 @@ export default function SkillsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label>Allowed Tools</Label>
+                <Label>{t("skills.form.allowedTools")}</Label>
                 <textarea
                   value={(editSkill.allowedTools ?? []).join("\n")}
                   onChange={(e) =>
@@ -396,19 +383,19 @@ export default function SkillsPage() {
                         .filter(Boolean)
                     )
                   }
-                  placeholder="One tool per line (leave empty for all)"
+                  placeholder={t("skills.form.allowedToolsHint")}
                   rows={3}
                   className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-xs shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="skill-body">Body</Label>
+                <Label htmlFor="skill-body">{t("skills.form.body")}</Label>
                 <textarea
                   id="skill-body"
                   value={editSkill.body}
                   onChange={(e) => updateField("body", e.target.value)}
-                  placeholder="Enter the skill prompt / instructions..."
+                  placeholder={t("skills.form.bodyPlaceholder")}
                   rows={12}
                   className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-xs shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 />
@@ -417,7 +404,7 @@ export default function SkillsPage() {
               {/* Supporting Files (read-only display) */}
               {editSkill.supportingFiles.length > 0 && (
                 <div className="space-y-1.5">
-                  <Label>Supporting Files</Label>
+                  <Label>{t("skills.supportingFiles")}</Label>
                   <div className="space-y-1">
                     {editSkill.supportingFiles.map((file) => (
                       <div
@@ -442,7 +429,7 @@ export default function SkillsPage() {
                   ) : (
                     <Save className="mr-1 h-3 w-3" />
                   )}
-                  Save
+                  {t("common.save")}
                 </Button>
                 {!isNew && selectedSkill && (
                   <Button
@@ -450,7 +437,7 @@ export default function SkillsPage() {
                     onClick={() => setDeleteDialogOpen(true)}
                   >
                     <Trash2 className="mr-1 h-3 w-3" />
-                    Delete
+                    {t("common.delete")}
                   </Button>
                 )}
               </div>
@@ -524,56 +511,13 @@ export default function SkillsPage() {
       </Dialog>
 
       {/* AI Generate Dialog */}
-      <Dialog open={aiGenerateDialogOpen} onOpenChange={setAiGenerateDialogOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>
-              <div className="flex items-center gap-2">
-                <Wand2 className="h-5 w-5 text-purple-500" />
-                {t("skills.aiGenerate") || "AI Generate Skill"}
-              </div>
-            </DialogTitle>
-            <DialogDescription>
-              {t("skills.aiGeneratePrompt") || "Describe the skill you want to create. Include the name and what it should do."}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label>{t("skills.skillDescription") || "Skill Description"}</Label>
-              <textarea
-                value={aiPrompt}
-                onChange={(e) => setAiPrompt(e.target.value)}
-                placeholder={t("skills.aiPromptPlaceholder") || "e.g., code-reviewer A skill that reviews code for bugs, security issues, and best practices"}
-                rows={4}
-                className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              />
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {t("skills.aiPromptHint") || "Tip: Start with the skill name (lowercase with hyphens), followed by a description of what it should do."}
-            </p>
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setAiGenerateDialogOpen(false)}
-            >
-              {t("common.cancel")}
-            </Button>
-            <Button
-              onClick={handleAiGenerate}
-              disabled={aiGenerating || !aiPrompt.trim()}
-              className="bg-purple-600 hover:bg-purple-700"
-            >
-              {aiGenerating ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <Wand2 className="mr-2 h-4 w-4" />
-              )}
-              {t("skills.generate") || "Generate"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <AiGenerateDialog
+        open={aiGenerateDialogOpen}
+        onOpenChange={setAiGenerateDialogOpen}
+        configType="skill"
+        onGenerated={handleAiGenerated}
+        placeholder={t("skills.aiPromptPlaceholder")}
+      />
     </div>
   );
 }
