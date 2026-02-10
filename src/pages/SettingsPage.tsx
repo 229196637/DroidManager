@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { invoke } from "@tauri-apps/api/core";
 import {
   Save,
   Loader2,
@@ -35,7 +34,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useProjectStore } from "@/stores/projectStore";
+import { useProjects, useAddProject, useRemoveProject, useSettings, useSaveSettings } from "@/hooks";
+import type { Project } from "@/types";
+import type { Settings } from "@/lib/api";
 
 interface AppSettings {
   autonomyLevel: string;
@@ -63,10 +64,13 @@ const DEFAULT_SETTINGS: AppSettings = {
 
 export default function SettingsPage() {
   const navigate = useNavigate();
-  const { projects, loadProjects, addProject, removeProject } = useProjectStore();
+  const { data: projects = [], isLoading: projectsLoading } = useProjects();
+  const { data: savedSettings, isLoading: settingsLoading } = useSettings();
+  const addProjectMutation = useAddProject();
+  const removeProjectMutation = useRemoveProject();
+  const saveSettingsMutation = useSaveSettings();
 
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
-  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [addProjectPath, setAddProjectPath] = useState("");
@@ -75,29 +79,17 @@ export default function SettingsPage() {
   const [allowlistText, setAllowlistText] = useState("");
   const [denylistText, setDenylistText] = useState("");
 
+  const loading = projectsLoading || settingsLoading;
+
+  // Sync fetched settings into local editing state
   useEffect(() => {
-    const load = async () => {
-      setLoading(true);
-      try {
-        await loadProjects();
-        try {
-          const saved = await invoke<AppSettings>("get_settings");
-          setSettings(saved);
-          setAllowlistText(saved.commandAllowlist.join("\n"));
-          setDenylistText(saved.commandDenylist.join("\n"));
-        } catch {
-          setSettings(DEFAULT_SETTINGS);
-          setAllowlistText("");
-          setDenylistText("");
-        }
-      } catch (err) {
-        setError(String(err));
-      } finally {
-        setLoading(false);
-      }
-    };
-    load();
-  }, []);
+    if (savedSettings) {
+      const merged = { ...DEFAULT_SETTINGS, ...savedSettings } as AppSettings;
+      setSettings(merged);
+      setAllowlistText((merged.commandAllowlist ?? []).join("\n"));
+      setDenylistText((merged.commandDenylist ?? []).join("\n"));
+    }
+  }, [savedSettings]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -107,14 +99,14 @@ export default function SettingsPage() {
         ...settings,
         commandAllowlist: allowlistText
           .split("\n")
-          .map((s) => s.trim())
+          .map((s: string) => s.trim())
           .filter(Boolean),
         commandDenylist: denylistText
           .split("\n")
-          .map((s) => s.trim())
+          .map((s: string) => s.trim())
           .filter(Boolean),
       };
-      await invoke("save_settings", { settings: to_save });
+      await saveSettingsMutation.mutateAsync(to_save as unknown as Settings);
       setSettings(to_save);
     } catch (err) {
       setError(String(err));
@@ -128,7 +120,7 @@ export default function SettingsPage() {
     setSaving(true);
     setError(null);
     try {
-      await addProject(addProjectPath.trim());
+      await addProjectMutation.mutateAsync(addProjectPath.trim());
       setAddProjectPath("");
       setAddProjectDialogOpen(false);
     } catch (err) {
@@ -143,7 +135,7 @@ export default function SettingsPage() {
     setSaving(true);
     setError(null);
     try {
-      await removeProject(deleteProjectPath);
+      await removeProjectMutation.mutateAsync(deleteProjectPath);
       setDeleteProjectPath(null);
     } catch (err) {
       setError(String(err));
@@ -436,7 +428,7 @@ export default function SettingsPage() {
               </p>
             ) : (
               <div className="space-y-2">
-                {projects.map((project) => (
+                {projects.map((project: Project) => (
                   <div
                     key={project.path}
                     className="flex items-center justify-between rounded-md border bg-muted/30 px-3 py-2"

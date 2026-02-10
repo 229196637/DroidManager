@@ -31,10 +31,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { useDroidStore } from "@/stores/droidStore";
-import { useModelStore } from "@/stores/modelStore";
-import { useProjectStore } from "@/stores/projectStore";
-import type { Droid, ConfigScope, ToolsConfig } from "@/types";
+import { useDroids, useSaveDroid, useDeleteDroid } from "@/hooks";
+import { useModels } from "@/hooks";
+import { useProjects } from "@/hooks";
+import type { Droid, ConfigScope, ToolsConfig, CustomModel, Project } from "@/types";
 
 import Editor from "@monaco-editor/react";
 
@@ -77,31 +77,21 @@ function droidToMarkdown(droid: Droid): string {
 }
 
 export default function DroidsPage() {
-  const {
-    droids,
-    selectedDroid,
-    loading,
-    error,
-    loadDroids,
-    selectDroid,
-    saveDroid,
-    deleteDroid,
-  } = useDroidStore();
-  const { models, loadModels } = useModelStore();
-  const { projects } = useProjectStore();
+  const { data: droids = [], isLoading: loading } = useDroids();
+  const { data: models = [] } = useModels();
+  const { data: projects = [] } = useProjects();
+  const saveDroidMutation = useSaveDroid();
+  const deleteDroidMutation = useDeleteDroid();
 
   const [search, setSearch] = useState("");
   const [scopeFilter, setScopeFilter] = useState<string>("all");
+  const [selectedDroid, setSelectedDroid] = useState<Droid | null>(null);
   const [editDroid, setEditDroid] = useState<Droid | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [sourceContent, setSourceContent] = useState("");
-
-  useEffect(() => {
-    loadDroids();
-    loadModels();
-  }, []);
 
   useEffect(() => {
     if (selectedDroid) {
@@ -115,17 +105,17 @@ export default function DroidsPage() {
     let result = droids;
     if (scopeFilter !== "all") {
       if (scopeFilter === "global") {
-        result = result.filter((d) => d.scope.type === "global");
+        result = result.filter((d: Droid) => d.scope.type === "global");
       } else {
         result = result.filter(
-          (d) => d.scope.type === "project" && d.scope.path === scopeFilter
+          (d: Droid) => d.scope.type === "project" && d.scope.path === scopeFilter
         );
       }
     }
     if (search.trim()) {
       const q = search.toLowerCase();
       result = result.filter(
-        (d) =>
+        (d: Droid) =>
           d.name.toLowerCase().includes(q) ||
           (d.description ?? "").toLowerCase().includes(q)
       );
@@ -138,16 +128,20 @@ export default function DroidsPage() {
     setEditDroid(blank);
     setSourceContent(droidToMarkdown(blank));
     setIsNew(true);
-    selectDroid(null);
+    setSelectedDroid(null);
   };
 
   const handleSave = async () => {
     if (!editDroid) return;
     if (!editDroid.name.trim()) return;
     setSaving(true);
+    setError(null);
     try {
-      await saveDroid(editDroid);
+      await saveDroidMutation.mutateAsync(editDroid);
       setIsNew(false);
+      setSelectedDroid(editDroid);
+    } catch (err) {
+      setError(String(err));
     } finally {
       setSaving(false);
     }
@@ -156,10 +150,17 @@ export default function DroidsPage() {
   const handleDelete = async () => {
     if (!selectedDroid) return;
     setSaving(true);
+    setError(null);
     try {
-      await deleteDroid(selectedDroid.scope, selectedDroid.name);
+      await deleteDroidMutation.mutateAsync({
+        scope: selectedDroid.scope,
+        name: selectedDroid.name,
+      });
+      setSelectedDroid(null);
       setEditDroid(null);
       setDeleteDialogOpen(false);
+    } catch (err) {
+      setError(String(err));
     } finally {
       setSaving(false);
     }
@@ -201,7 +202,7 @@ export default function DroidsPage() {
             <SelectContent>
               <SelectItem value="all">All Scopes</SelectItem>
               <SelectItem value="global">Global</SelectItem>
-              {projects.map((p) => (
+              {projects.map((p: Project) => (
                 <SelectItem key={p.path} value={p.path}>
                   {p.name}
                 </SelectItem>
@@ -228,7 +229,7 @@ export default function DroidsPage() {
               filtered_droids.map((droid) => (
                 <button
                   key={`${droid.scope.type}-${droid.scope.type === "project" ? droid.scope.path : "g"}-${droid.name}`}
-                  onClick={() => selectDroid(droid)}
+                  onClick={() => setSelectedDroid(droid)}
                   className={cn(
                     "mb-1 flex w-full flex-col items-start rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-accent",
                     selectedDroid?.name === droid.name &&
@@ -337,7 +338,7 @@ export default function DroidsPage() {
                         <SelectItem value="__inherit__">
                           Inherit (use default)
                         </SelectItem>
-                        {models.map((m) => (
+                        {models.map((m: CustomModel) => (
                           <SelectItem key={m.id || m.model} value={m.model}>
                             {m.displayName || m.model}
                           </SelectItem>
@@ -439,7 +440,7 @@ export default function DroidsPage() {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="global">Global</SelectItem>
-                        {projects.map((p) => (
+                        {projects.map((p: Project) => (
                           <SelectItem key={p.path} value={p.path}>
                             {p.name}
                           </SelectItem>

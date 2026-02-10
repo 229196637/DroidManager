@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { invoke } from "@tauri-apps/api/core";
 import {
   Bot,
   Sparkles,
@@ -17,10 +16,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-import { useProjectStore } from "@/stores/projectStore";
-import { useDroidStore } from "@/stores/droidStore";
-import { useModelStore } from "@/stores/modelStore";
-import type { Skill, SlashCommand, HooksConfig, ConfigScope } from "@/types";
+import { useProjects, useDroids, useModels, useSkills, useCommands, useHooks } from "@/hooks";
+import type { Droid } from "@/types";
 import { HOOK_EVENT_NAMES } from "@/types";
 
 interface StatCardProps {
@@ -47,50 +44,28 @@ function StatCard({ title, value, icon: Icon, description }: StatCardProps) {
 
 export default function DashboardPage() {
   const navigate = useNavigate();
-  const { projects, loadProjects } = useProjectStore();
-  const { droids, loadDroids } = useDroidStore();
-  const { models, loadModels } = useModelStore();
+  const { data: projects = [], isLoading: projectsLoading } = useProjects();
+  const { data: droids = [], isLoading: droidsLoading } = useDroids();
+  const { data: models = [], isLoading: modelsLoading } = useModels();
+  const { data: skills = [], isLoading: skillsLoading } = useSkills();
+  const { data: commands = [], isLoading: commandsLoading } = useCommands();
+  const { data: hooksConfig, isLoading: hooksLoading } = useHooks({ type: "global" });
 
-  const [skills, setSkills] = useState<Skill[]>([]);
-  const [commands, setCommands] = useState<SlashCommand[]>([]);
-  const [hooksCount, setHooksCount] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const loading = projectsLoading || droidsLoading || modelsLoading || skillsLoading || commandsLoading || hooksLoading;
 
-  useEffect(() => {
-    const load = async () => {
-      setLoading(true);
-      try {
-        await Promise.all([
-          loadProjects(),
-          loadDroids(),
-          loadModels(),
-          invoke<Skill[]>("list_skills").then(setSkills).catch(() => setSkills([])),
-          invoke<SlashCommand[]>("list_commands").then(setCommands).catch(() => setCommands([])),
-          (async () => {
-            try {
-              const scope: ConfigScope = { type: "global" };
-              const hooks = await invoke<HooksConfig>("get_hooks", { scope });
-              let total = 0;
-              for (const eventName of HOOK_EVENT_NAMES) {
-                const matchers = hooks[eventName];
-                if (matchers) {
-                  for (const m of matchers) {
-                    total += m.hooks.length;
-                  }
-                }
-              }
-              setHooksCount(total);
-            } catch {
-              setHooksCount(0);
-            }
-          })(),
-        ]);
-      } finally {
-        setLoading(false);
+  const hooksCount = useMemo(() => {
+    if (!hooksConfig) return 0;
+    let total = 0;
+    for (const eventName of HOOK_EVENT_NAMES) {
+      const matchers = hooksConfig[eventName];
+      if (matchers) {
+        for (const m of matchers) {
+          total += m.hooks.length;
+        }
       }
-    };
-    load();
-  }, []);
+    }
+    return total;
+  }, [hooksConfig]);
 
   if (loading) {
     return (
@@ -100,8 +75,8 @@ export default function DashboardPage() {
     );
   }
 
-  const global_droids = droids.filter((d) => d.scope.type === "global").length;
-  const project_droids = droids.filter((d) => d.scope.type === "project").length;
+  const global_droids = droids.filter((d: Droid) => d.scope.type === "global").length;
+  const project_droids = droids.filter((d: Droid) => d.scope.type === "project").length;
 
   return (
     <ScrollArea className="h-full">

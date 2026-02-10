@@ -42,7 +42,14 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { cn } from "@/lib/utils";
-import { useModelStore } from "@/stores/modelStore";
+import {
+  useModels,
+  useModelDefaults,
+  useSaveModel,
+  useDeleteModel,
+  useTestModelConnection,
+  useSaveModelDefaults,
+} from "@/hooks";
 import type { CustomModel, Provider, SessionDefaultSettings } from "@/types";
 
 function createBlankModel(): CustomModel {
@@ -80,18 +87,12 @@ function providerColor(provider: Provider): string {
 }
 
 export default function ModelsPage() {
-  const {
-    models,
-    defaultSettings,
-    loading,
-    error,
-    loadModels,
-    saveModel,
-    deleteModel,
-    testConnection,
-    loadDefaultSettings,
-    saveDefaultSettings,
-  } = useModelStore();
+  const { data: models = [], isLoading: loading } = useModels();
+  const { data: defaultSettings } = useModelDefaults();
+  const saveModelMutation = useSaveModel();
+  const deleteModelMutation = useDeleteModel();
+  const testConnectionMutation = useTestModelConnection();
+  const saveDefaultsMutation = useSaveModelDefaults();
 
   const [editModel, setEditModel] = useState<CustomModel | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -100,6 +101,7 @@ export default function ModelsPage() {
   const [showApiKey, setShowApiKey] = useState(false);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [testResult, setTestResult] = useState<{
     success: boolean;
     message: string;
@@ -114,11 +116,6 @@ export default function ModelsPage() {
     autonomyMode: "semi",
     specModeReasoningEffort: "medium",
   });
-
-  useEffect(() => {
-    loadModels();
-    loadDefaultSettings();
-  }, []);
 
   useEffect(() => {
     if (defaultSettings) {
@@ -146,6 +143,7 @@ export default function ModelsPage() {
   const handleSave = async () => {
     if (!editModel || !editModel.model.trim() || !editModel.baseUrl.trim() || !editModel.apiKey.trim()) return;
     setSaving(true);
+    setError(null);
     try {
       let parsed_args: Record<string, unknown> = {};
       try {
@@ -153,9 +151,11 @@ export default function ModelsPage() {
       } catch {
         parsed_args = {};
       }
-      await saveModel({ ...editModel, extraArgs: parsed_args });
+      await saveModelMutation.mutateAsync({ ...editModel, extraArgs: parsed_args });
       setDialogOpen(false);
       setEditModel(null);
+    } catch (err) {
+      setError(String(err));
     } finally {
       setSaving(false);
     }
@@ -164,10 +164,13 @@ export default function ModelsPage() {
   const handleDelete = async () => {
     if (deleteTarget === null) return;
     setSaving(true);
+    setError(null);
     try {
-      await deleteModel(deleteTarget);
+      await deleteModelMutation.mutateAsync(deleteTarget);
       setDeleteDialogOpen(false);
       setDeleteTarget(null);
+    } catch (err) {
+      setError(String(err));
     } finally {
       setSaving(false);
     }
@@ -184,8 +187,10 @@ export default function ModelsPage() {
       } catch {
         parsed_args = {};
       }
-      const result = await testConnection({ ...editModel, extraArgs: parsed_args });
+      const result = await testConnectionMutation.mutateAsync({ ...editModel, extraArgs: parsed_args });
       setTestResult(result);
+    } catch (err) {
+      setTestResult({ success: false, message: String(err) });
     } finally {
       setTesting(false);
     }
@@ -210,8 +215,11 @@ export default function ModelsPage() {
 
   const handleSaveDefaults = async () => {
     setSaving(true);
+    setError(null);
     try {
-      await saveDefaultSettings(defaults);
+      await saveDefaultsMutation.mutateAsync(defaults);
+    } catch (err) {
+      setError(String(err));
     } finally {
       setSaving(false);
     }
@@ -332,7 +340,7 @@ export default function ModelsPage() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="__none__">None</SelectItem>
-                      {models.map((m) => (
+                      {models.map((m: CustomModel) => (
                         <SelectItem key={m.id || m.model} value={m.model}>
                           {m.displayName || m.model}
                         </SelectItem>

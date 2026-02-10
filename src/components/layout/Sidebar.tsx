@@ -29,7 +29,8 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { useProjectStore } from "@/stores/projectStore";
+import { useProjects } from "@/hooks";
+import type { Project, ConfigScope } from "@/types";
 
 interface NavItem {
   label: string;
@@ -54,13 +55,14 @@ interface SidebarProps {
 }
 
 export function Sidebar({ collapsed, onToggle }: SidebarProps) {
-  const { projects, activeScope, setActiveScope } = useProjectStore();
+  const { data: projects = [] } = useProjects();
   const [projectMenuOpen, setProjectMenuOpen] = useState(false);
+  const [activeScope, setActiveScope] = useState<ConfigScope>({ type: "global" });
 
   const activeScopeLabel =
     activeScope.type === "global"
       ? "Global"
-      : projects.find((p) => p.path === activeScope.path)?.name ?? "Project";
+      : projects.find((p: Project) => p.path === activeScope.path)?.name ?? "Project";
 
   return (
     <aside

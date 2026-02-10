@@ -1,0 +1,107 @@
+/**
+ * Tauri API wrapper for type-safe IPC calls
+ * Mirrors the structure of CC-Switch's lib/api
+ */
+
+import { invoke } from "@tauri-apps/api/core";
+import type {
+  ConfigScope,
+  Droid,
+  Skill,
+  SlashCommand,
+  HooksConfig,
+  AgentsFile,
+  CustomModel,
+  Project,
+  SessionDefaultSettings,
+  TestResult,
+} from "@/types";
+
+// ============================================================
+// Projects API
+// ============================================================
+export const projectsApi = {
+  list: () => invoke<Project[]>("list_projects"),
+  add: (path: string) => invoke<Project>("add_project", { path }),
+  remove: (path: string) => invoke<void>("remove_project", { path }),
+  scan: (workspacePath: string) => invoke<Project[]>("scan_workspace", { workspacePath }),
+};
+
+// ============================================================
+// Droids API
+// ============================================================
+export const droidsApi = {
+  list: (scope?: ConfigScope) => invoke<Droid[]>("list_droids", { scope }),
+  get: (scope: ConfigScope, name: string) => invoke<Droid>("get_droid", { scope, name }),
+  save: (droid: Droid) => invoke<void>("save_droid", { droid }),
+  delete: (scope: ConfigScope, name: string) => invoke<void>("delete_droid", { scope, name }),
+};
+
+// ============================================================
+// Skills API
+// ============================================================
+export const skillsApi = {
+  list: (scope?: ConfigScope) => invoke<Skill[]>("list_skills", { scope }),
+  get: (scope: ConfigScope, name: string) => invoke<Skill>("get_skill", { scope, name }),
+  save: (skill: Skill) => invoke<void>("save_skill", { skill }),
+  delete: (scope: ConfigScope, name: string) => invoke<void>("delete_skill", { scope, name }),
+  listFiles: (scope: ConfigScope, skillName: string) => 
+    invoke<string[]>("list_skill_files", { scope, skillName }),
+  saveFile: (scope: ConfigScope, skillName: string, fileName: string, content: string) =>
+    invoke<void>("save_skill_file", { scope, skillName, fileName, content }),
+};
+
+// ============================================================
+// Commands API
+// ============================================================
+export const commandsApi = {
+  list: (scope?: ConfigScope) => invoke<SlashCommand[]>("list_commands", { scope }),
+  get: (scope: ConfigScope, name: string) => invoke<SlashCommand>("get_command", { scope, name }),
+  save: (command: SlashCommand) => invoke<void>("save_command", { command }),
+  delete: (scope: ConfigScope, name: string) => invoke<void>("delete_command", { scope, name }),
+};
+
+// ============================================================
+// Hooks API
+// ============================================================
+export const hooksApi = {
+  get: (scope: ConfigScope) => invoke<HooksConfig>("get_hooks", { scope }),
+  save: (scope: ConfigScope, hooks: HooksConfig) => invoke<void>("save_hooks", { scope, hooks }),
+  getDisabled: () => invoke<boolean>("get_hooks_disabled"),
+  setDisabled: (disabled: boolean) => invoke<void>("set_hooks_disabled", { disabled }),
+};
+
+// ============================================================
+// Agents API
+// ============================================================
+export const agentsApi = {
+  list: () => invoke<AgentsFile[]>("list_agents_files"),
+  getContent: (path: string) => invoke<string>("get_agents_content", { path }),
+  saveContent: (path: string, content: string) => invoke<void>("save_agents_content", { path, content }),
+};
+
+// ============================================================
+// Models API
+// ============================================================
+export const modelsApi = {
+  list: () => invoke<CustomModel[]>("list_models"),
+  save: (model: CustomModel) => invoke<void>("save_model", { model }),
+  delete: (index: number) => invoke<void>("delete_model", { index }),
+  testConnection: (model: CustomModel) => invoke<TestResult>("test_model_connection", { model }),
+  getDefaults: () => invoke<SessionDefaultSettings>("get_default_model_settings"),
+  saveDefaults: (settings: SessionDefaultSettings) => 
+    invoke<void>("save_default_model_settings", { settings }),
+};
+
+// ============================================================
+// Settings API
+// ============================================================
+export interface Settings {
+  hooksDisabled?: boolean;
+  [key: string]: unknown;
+}
+
+export const settingsApi = {
+  get: () => invoke<Settings>("get_settings"),
+  save: (settings: Settings) => invoke<void>("save_settings", { settings }),
+};

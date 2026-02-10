@@ -1,0 +1,220 @@
+{
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "add": "Add",
+    "create": "Create",
+    "search": "Search",
+    "loading": "Loading...",
+    "error": "Error",
+    "success": "Success",
+    "confirm": "Confirm",
+    "close": "Close",
+    "back": "Back",
+    "next": "Next",
+    "yes": "Yes",
+    "no": "No",
+    "all": "All",
+    "none": "None",
+    "global": "Global",
+    "project": "Project",
+    "name": "Name",
+    "description": "Description",
+    "actions": "Actions",
+    "settings": "Settings",
+    "enabled": "Enabled",
+    "disabled": "Disabled"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "droids": "Droids",
+    "skills": "Skills",
+    "commands": "Commands",
+    "hooks": "Hooks",
+    "agents": "Agents",
+    "models": "Models",
+    "settings": "Settings"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "subtitle": "Overview of your Factory configuration",
+    "stats": {
+      "droids": "Droids",
+      "skills": "Skills",
+      "commands": "Commands",
+      "hooks": "Hooks",
+      "models": "Models",
+      "projects": "Projects"
+    },
+    "quickActions": "Quick Actions",
+    "recentProjects": "Recent Projects"
+  },
+  "droids": {
+    "title": "Droids",
+    "subtitle": "Manage custom subagent configurations",
+    "newDroid": "New Droid",
+    "editDroid": "Edit Droid",
+    "deleteDroid": "Delete Droid",
+    "deleteConfirm": "Are you sure you want to delete this droid?",
+    "form": {
+      "name": "Name",
+      "namePlaceholder": "my-droid",
+      "nameHint": "Lowercase letters, numbers, hyphens only",
+      "description": "Description",
+      "descriptionPlaceholder": "A helpful assistant for...",
+      "model": "Model",
+      "modelPlaceholder": "inherit",
+      "reasoningEffort": "Reasoning Effort",
+      "tools": "Tools",
+      "toolsAll": "All Tools",
+      "toolsCategory": "Category",
+      "toolsExplicit": "Explicit List",
+      "body": "System Prompt",
+      "bodyPlaceholder": "Enter the droid's system prompt..."
+    },
+    "scope": "Scope"
+  },
+  "skills": {
+    "title": "Skills",
+    "subtitle": "Manage reusable skill configurations",
+    "newSkill": "New Skill",
+    "editSkill": "Edit Skill",
+    "deleteSkill": "Delete Skill",
+    "deleteConfirm": "Are you sure you want to delete this skill?",
+    "form": {
+      "name": "Name",
+      "description": "Description",
+      "allowedTools": "Allowed Tools",
+      "allowedToolsHint": "One tool per line (leave empty for all)",
+      "argumentHint": "Argument Hint",
+      "body": "Skill Prompt"
+    },
+    "supportingFiles": "Supporting Files"
+  },
+  "commands": {
+    "title": "Commands",
+    "subtitle": "Manage slash command configurations",
+    "newCommand": "New Command",
+    "editCommand": "Edit Command",
+    "deleteCommand": "Delete Command",
+    "deleteConfirm": "Are you sure you want to delete this command?",
+    "form": {
+      "filename": "Filename",
+      "filenamePlaceholder": "my-command.md",
+      "description": "Description",
+      "argumentHint": "Argument Hint",
+      "type": "Type",
+      "typeMarkdown": "Markdown",
+      "typeExecutable": "Executable",
+      "body": "Command Content"
+    }
+  },
+  "hooks": {
+    "title": "Hooks",
+    "subtitle": "Configure event-driven hook commands",
+    "saveHooks": "Save Hooks",
+    "disableAll": "Disable all hooks globally",
+    "disabledWarning": "All hooks are currently disabled globally. Toggle the switch above to re-enable them.",
+    "noHooks": "No hooks configured for this event",
+    "addMatcher": "Add Matcher",
+    "addCommand": "Add Command",
+    "matcher": "Matcher",
+    "matcherPattern": "Matcher Pattern (optional)",
+    "matcherPlaceholder": "e.g. Read, Edit, *.ts (leave empty to match all)",
+    "command": "Command",
+    "commandPlaceholder": "e.g. echo 'hook fired' or https://...",
+    "timeout": "Timeout",
+    "type": "Type",
+    "events": {
+      "PreToolUse": "Pre Tool Use",
+      "PostToolUse": "Post Tool Use",
+      "Notification": "Notification",
+      "UserPromptSubmit": "User Prompt Submit",
+      "Stop": "Stop",
+      "SubagentStop": "Subagent Stop",
+      "PreCompact": "Pre Compact",
+      "SessionStart": "Session Start",
+      "SessionEnd": "Session End"
+    },
+    "eventDescriptions": {
+      "PreToolUse": "Triggered before a tool executes",
+      "PostToolUse": "Triggered after a tool executes",
+      "Notification": "Triggered on notifications",
+      "UserPromptSubmit": "Triggered when user submits a prompt",
+      "Stop": "Triggered when execution stops",
+      "SubagentStop": "Triggered when a subagent stops",
+      "PreCompact": "Triggered before context compaction",
+      "SessionStart": "Triggered when a session begins",
+      "SessionEnd": "Triggered when a session ends"
+    }
+  },
+  "agents": {
+    "title": "Agents",
+    "subtitle": "Manage AGENTS.md instruction files",
+    "selectFile": "Select a file to edit",
+    "noFiles": "No AGENTS.md files found",
+    "saveContent": "Save Content"
+  },
+  "models": {
+    "title": "Models",
+    "subtitle": "Manage BYOK (Bring Your Own Key) model configurations",
+    "newModel": "Add Model",
+    "editModel": "Edit Model",
+    "deleteModel": "Delete Model",
+    "deleteConfirm": "Are you sure you want to delete this model?",
+    "testConnection": "Test Connection",
+    "testing": "Testing...",
+    "testSuccess": "Connection successful",
+    "testFailed": "Connection failed",
+    "form": {
+      "modelId": "Model ID",
+      "modelIdPlaceholder": "e.g. claude-sonnet-4-20250514",
+      "displayName": "Display Name",
+      "displayNamePlaceholder": "My Custom Model",
+      "provider": "Provider",
+      "baseUrl": "Base URL",
+      "baseUrlPlaceholder": "https://api.example.com/v1",
+      "apiKey": "API Key",
+      "apiKeyPlaceholder": "sk-...",
+      "maxOutputTokens": "Max Output Tokens",
+      "supportsImages": "Supports Images",
+      "extraArgs": "Extra Arguments (JSON)",
+      "extraHeaders": "Extra Headers"
+    },
+    "providers": {
+      "anthropic": "Anthropic",
+      "openai": "OpenAI",
+      "generic-chat-completion-api": "Generic API"
+    },
+    "defaults": {
+      "title": "Default Settings",
+      "model": "Default Model",
+      "reasoningEffort": "Reasoning Effort",
+      "autonomyMode": "Autonomy Mode"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "subtitle": "Configure global application settings",
+    "general": "General",
+    "appearance": "Appearance",
+    "advanced": "Advanced",
+    "autoLaunch": "Auto Launch",
+    "autoLaunchDescription": "Start DroidManager when system boots",
+    "language": "Language",
+    "theme": "Theme",
+    "themeDark": "Dark",
+    "themeLight": "Light",
+    "themeSystem": "System"
+  },
+  "errors": {
+    "loadFailed": "Failed to load data",
+    "saveFailed": "Failed to save",
+    "deleteFailed": "Failed to delete",
+    "invalidForm": "Please fix the form errors",
+    "networkError": "Network error occurred",
+    "unknownError": "An unknown error occurred"
+  }
+}

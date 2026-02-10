@@ -1,95 +1,92 @@
-@import "tailwindcss";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-@theme {
-  --color-background: oklch(0.145 0.000 0.000);
-  --color-foreground: oklch(0.985 0.000 0.000);
+@layer base {
+  :root {
+    --background: 224 71% 4%;
+    --foreground: 213 31% 91%;
+    --card: 224 71% 4%;
+    --card-foreground: 213 31% 91%;
+    --popover: 224 71% 4%;
+    --popover-foreground: 213 31% 91%;
+    --primary: 210 40% 98%;
+    --primary-foreground: 222.2 47.4% 1.2%;
+    --secondary: 222.2 47.4% 11.2%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 223 47% 11%;
+    --muted-foreground: 215.4 16.3% 56.9%;
+    --accent: 216 34% 17%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 63% 31%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 216 34% 17%;
+    --input: 216 34% 17%;
+    --ring: 216 34% 17%;
+    --radius: 0.5rem;
+  }
 
-  --color-card: oklch(0.170 0.005 285.823);
-  --color-card-foreground: oklch(0.985 0.000 0.000);
-
-  --color-popover: oklch(0.170 0.005 285.823);
-  --color-popover-foreground: oklch(0.985 0.000 0.000);
-
-  --color-primary: oklch(0.920 0.000 0.000);
-  --color-primary-foreground: oklch(0.205 0.000 0.000);
-
-  --color-secondary: oklch(0.269 0.005 285.823);
-  --color-secondary-foreground: oklch(0.985 0.000 0.000);
-
-  --color-muted: oklch(0.269 0.005 285.823);
-  --color-muted-foreground: oklch(0.710 0.010 285.823);
-
-  --color-accent: oklch(0.269 0.005 285.823);
-  --color-accent-foreground: oklch(0.985 0.000 0.000);
-
-  --color-destructive: oklch(0.600 0.210 22.000);
-  --color-destructive-foreground: oklch(0.985 0.000 0.000);
-
-  --color-border: oklch(0.300 0.005 285.823);
-  --color-input: oklch(0.300 0.005 285.823);
-  --color-ring: oklch(0.556 0.000 0.000);
-
-  --color-sidebar-background: oklch(0.130 0.004 285.823);
-  --color-sidebar-foreground: oklch(0.710 0.010 285.823);
-  --color-sidebar-primary: oklch(0.920 0.000 0.000);
-  --color-sidebar-primary-foreground: oklch(0.205 0.000 0.000);
-  --color-sidebar-accent: oklch(0.230 0.005 285.823);
-  --color-sidebar-accent-foreground: oklch(0.985 0.000 0.000);
-  --color-sidebar-border: oklch(0.260 0.005 285.823);
-  --color-sidebar-ring: oklch(0.556 0.000 0.000);
-  --color-sidebar-muted: oklch(0.269 0.005 285.823);
-  --color-sidebar-muted-foreground: oklch(0.556 0.010 285.823);
-
-  --radius-sm: 0.25rem;
-  --radius-md: 0.375rem;
-  --radius-lg: 0.5rem;
-  --radius-xl: 0.75rem;
+  .light {
+    --background: 0 0% 100%;
+    --foreground: 224 71% 4%;
+    --card: 0 0% 100%;
+    --card-foreground: 224 71% 4%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 224 71% 4%;
+    --primary: 222.2 47.4% 11.2%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 222.2 84% 4.9%;
+  }
 }
 
 @layer base {
   * {
-    border-color: var(--color-border);
+    @apply border-border;
   }
 
   body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-      "Helvetica Neue", Arial, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    overflow: hidden;
-    margin: 0;
-    padding: 0;
-    width: 100vw;
-    height: 100vh;
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
   }
 
-  #root {
-    width: 100%;
-    height: 100%;
-  }
-
-  /* Custom scrollbar */
+  /* Custom scrollbar for dark theme */
   ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 8px;
+    height: 8px;
   }
 
   ::-webkit-scrollbar-track {
-    background: transparent;
+    background: hsl(var(--muted));
+    border-radius: 4px;
   }
 
   ::-webkit-scrollbar-thumb {
-    background-color: oklch(0.350 0.005 285.823);
-    border-radius: 3px;
+    background: hsl(var(--muted-foreground) / 0.3);
+    border-radius: 4px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background-color: oklch(0.450 0.005 285.823);
+    background: hsl(var(--muted-foreground) / 0.5);
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 
-  ::-webkit-scrollbar-corner {
-    background: transparent;
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 }

@@ -1,5 +1,4 @@
 import { useEffect, useState, useMemo } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import {
   Terminal,
   Search,
@@ -30,8 +29,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { useProjectStore } from "@/stores/projectStore";
-import type { SlashCommand, ConfigScope, CommandType } from "@/types";
+import { useProjects, useCommands, useSaveCommand, useDeleteCommand } from "@/hooks";
+import type { SlashCommand, ConfigScope, CommandType, Project } from "@/types";
 
 function createBlankCommand(): SlashCommand {
   return {
@@ -62,35 +61,19 @@ function filenameToSlug(filename: string): string {
 }
 
 export default function CommandsPage() {
-  const { projects } = useProjectStore();
+  const { data: projects = [] } = useProjects();
+  const { data: commands = [], isLoading: loading } = useCommands();
+  const saveCommandMutation = useSaveCommand();
+  const deleteCommandMutation = useDeleteCommand();
 
-  const [commands, setCommands] = useState<SlashCommand[]>([]);
   const [selectedCommand, setSelectedCommand] = useState<SlashCommand | null>(null);
   const [editCommand, setEditCommand] = useState<SlashCommand | null>(null);
   const [isNew, setIsNew] = useState(false);
-  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [scopeFilter, setScopeFilter] = useState<string>("all");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-
-  const loadCommands = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const result = await invoke<SlashCommand[]>("list_commands");
-      setCommands(result);
-    } catch (err) {
-      setError(String(err));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadCommands();
-  }, []);
 
   useEffect(() => {
     if (selectedCommand) {
@@ -103,17 +86,17 @@ export default function CommandsPage() {
     let result = commands;
     if (scopeFilter !== "all") {
       if (scopeFilter === "global") {
-        result = result.filter((c) => c.scope.type === "global");
+        result = result.filter((c: SlashCommand) => c.scope.type === "global");
       } else {
         result = result.filter(
-          (c) => c.scope.type === "project" && c.scope.path === scopeFilter
+          (c: SlashCommand) => c.scope.type === "project" && c.scope.path === scopeFilter
         );
       }
     }
     if (search.trim()) {
       const q = search.toLowerCase();
       result = result.filter(
-        (c) =>
+        (c: SlashCommand) =>
           c.name.toLowerCase().includes(q) ||
           c.filename.toLowerCase().includes(q) ||
           (c.description ?? "").toLowerCase().includes(q)
@@ -153,8 +136,7 @@ export default function CommandsPage() {
         ...editCommand,
         name: editCommand.name || filenameToSlug(editCommand.filename),
       };
-      await invoke("save_command", { command: to_save });
-      await loadCommands();
+      await saveCommandMutation.mutateAsync(to_save);
       setIsNew(false);
       setSelectedCommand(to_save);
     } catch (err) {
@@ -169,11 +151,10 @@ export default function CommandsPage() {
     setSaving(true);
     setError(null);
     try {
-      await invoke("delete_command", {
+      await deleteCommandMutation.mutateAsync({
         scope: selectedCommand.scope,
         name: selectedCommand.name,
       });
-      await loadCommands();
       setSelectedCommand(null);
       setEditCommand(null);
       setDeleteDialogOpen(false);
@@ -216,7 +197,7 @@ export default function CommandsPage() {
             <SelectContent>
               <SelectItem value="all">All Scopes</SelectItem>
               <SelectItem value="global">Global</SelectItem>
-              {projects.map((p) => (
+              {projects.map((p: Project) => (
                 <SelectItem key={p.path} value={p.path}>
                   {p.name}
                 </SelectItem>
@@ -391,7 +372,7 @@ export default function CommandsPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="global">Global</SelectItem>
-                    {projects.map((p) => (
+                    {projects.map((p: Project) => (
                       <SelectItem key={p.path} value={p.path}>
                         {p.name}
                       </SelectItem>

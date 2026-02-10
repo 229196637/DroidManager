@@ -1,0 +1,220 @@
+{
+  "common": {
+    "save": "保存",
+    "cancel": "取消",
+    "delete": "删除",
+    "edit": "编辑",
+    "add": "添加",
+    "create": "创建",
+    "search": "搜索",
+    "loading": "加载中...",
+    "error": "错误",
+    "success": "成功",
+    "confirm": "确认",
+    "close": "关闭",
+    "back": "返回",
+    "next": "下一步",
+    "yes": "是",
+    "no": "否",
+    "all": "全部",
+    "none": "无",
+    "global": "全局",
+    "project": "项目",
+    "name": "名称",
+    "description": "描述",
+    "actions": "操作",
+    "settings": "设置",
+    "enabled": "已启用",
+    "disabled": "已禁用"
+  },
+  "nav": {
+    "dashboard": "仪表盘",
+    "droids": "Droids",
+    "skills": "技能",
+    "commands": "命令",
+    "hooks": "钩子",
+    "agents": "代理",
+    "models": "模型",
+    "settings": "设置"
+  },
+  "dashboard": {
+    "title": "仪表盘",
+    "subtitle": "Factory 配置概览",
+    "stats": {
+      "droids": "Droids",
+      "skills": "技能",
+      "commands": "命令",
+      "hooks": "钩子",
+      "models": "模型",
+      "projects": "项目"
+    },
+    "quickActions": "快捷操作",
+    "recentProjects": "最近项目"
+  },
+  "droids": {
+    "title": "Droids",
+    "subtitle": "管理自定义子代理配置",
+    "newDroid": "新建 Droid",
+    "editDroid": "编辑 Droid",
+    "deleteDroid": "删除 Droid",
+    "deleteConfirm": "确定要删除这个 Droid 吗？",
+    "form": {
+      "name": "名称",
+      "namePlaceholder": "my-droid",
+      "nameHint": "仅支持小写字母、数字和连字符",
+      "description": "描述",
+      "descriptionPlaceholder": "一个用于...",
+      "model": "模型",
+      "modelPlaceholder": "inherit",
+      "reasoningEffort": "推理强度",
+      "tools": "工具",
+      "toolsAll": "所有工具",
+      "toolsCategory": "工具类别",
+      "toolsExplicit": "指定工具列表",
+      "body": "系统提示词",
+      "bodyPlaceholder": "输入 Droid 的系统提示词..."
+    },
+    "scope": "作用域"
+  },
+  "skills": {
+    "title": "技能",
+    "subtitle": "管理可复用的技能配置",
+    "newSkill": "新建技能",
+    "editSkill": "编辑技能",
+    "deleteSkill": "删除技能",
+    "deleteConfirm": "确定要删除这个技能吗？",
+    "form": {
+      "name": "名称",
+      "description": "描述",
+      "allowedTools": "允许的工具",
+      "allowedToolsHint": "每行一个工具（留空表示允许所有）",
+      "argumentHint": "参数提示",
+      "body": "技能提示词"
+    },
+    "supportingFiles": "支持文件"
+  },
+  "commands": {
+    "title": "命令",
+    "subtitle": "管理斜杠命令配置",
+    "newCommand": "新建命令",
+    "editCommand": "编辑命令",
+    "deleteCommand": "删除命令",
+    "deleteConfirm": "确定要删除这个命令吗？",
+    "form": {
+      "filename": "文件名",
+      "filenamePlaceholder": "my-command.md",
+      "description": "描述",
+      "argumentHint": "参数提示",
+      "type": "类型",
+      "typeMarkdown": "Markdown",
+      "typeExecutable": "可执行",
+      "body": "命令内容"
+    }
+  },
+  "hooks": {
+    "title": "钩子",
+    "subtitle": "配置事件驱动的钩子命令",
+    "saveHooks": "保存钩子",
+    "disableAll": "全局禁用所有钩子",
+    "disabledWarning": "所有钩子当前已被全局禁用。切换上方开关以重新启用。",
+    "noHooks": "此事件未配置钩子",
+    "addMatcher": "添加匹配器",
+    "addCommand": "添加命令",
+    "matcher": "匹配器",
+    "matcherPattern": "匹配模式（可选）",
+    "matcherPlaceholder": "例如 Read, Edit, *.ts（留空匹配所有）",
+    "command": "命令",
+    "commandPlaceholder": "例如 echo 'hook fired' 或 https://...",
+    "timeout": "超时",
+    "type": "类型",
+    "events": {
+      "PreToolUse": "工具执行前",
+      "PostToolUse": "工具执行后",
+      "Notification": "通知",
+      "UserPromptSubmit": "用户提交提示",
+      "Stop": "停止",
+      "SubagentStop": "子代理停止",
+      "PreCompact": "上下文压缩前",
+      "SessionStart": "会话开始",
+      "SessionEnd": "会话结束"
+    },
+    "eventDescriptions": {
+      "PreToolUse": "在工具执行前触发",
+      "PostToolUse": "在工具执行后触发",
+      "Notification": "在通知时触发",
+      "UserPromptSubmit": "在用户提交提示时触发",
+      "Stop": "在执行停止时触发",
+      "SubagentStop": "在子代理停止时触发",
+      "PreCompact": "在上下文压缩前触发",
+      "SessionStart": "在会话开始时触发",
+      "SessionEnd": "在会话结束时触发"
+    }
+  },
+  "agents": {
+    "title": "代理",
+    "subtitle": "管理 AGENTS.md 指令文件",
+    "selectFile": "选择要编辑的文件",
+    "noFiles": "未找到 AGENTS.md 文件",
+    "saveContent": "保存内容"
+  },
+  "models": {
+    "title": "模型",
+    "subtitle": "管理 BYOK（自带密钥）模型配置",
+    "newModel": "添加模型",
+    "editModel": "编辑模型",
+    "deleteModel": "删除模型",
+    "deleteConfirm": "确定要删除这个模型吗？",
+    "testConnection": "测试连接",
+    "testing": "测试中...",
+    "testSuccess": "连接成功",
+    "testFailed": "连接失败",
+    "form": {
+      "modelId": "模型 ID",
+      "modelIdPlaceholder": "例如 claude-sonnet-4-20250514",
+      "displayName": "显示名称",
+      "displayNamePlaceholder": "我的自定义模型",
+      "provider": "提供商",
+      "baseUrl": "基础 URL",
+      "baseUrlPlaceholder": "https://api.example.com/v1",
+      "apiKey": "API 密钥",
+      "apiKeyPlaceholder": "sk-...",
+      "maxOutputTokens": "最大输出 Token",
+      "supportsImages": "支持图片",
+      "extraArgs": "额外参数 (JSON)",
+      "extraHeaders": "额外请求头"
+    },
+    "providers": {
+      "anthropic": "Anthropic",
+      "openai": "OpenAI",
+      "generic-chat-completion-api": "通用 API"
+    },
+    "defaults": {
+      "title": "默认设置",
+      "model": "默认模型",
+      "reasoningEffort": "推理强度",
+      "autonomyMode": "自主模式"
+    }
+  },
+  "settings": {
+    "title": "设置",
+    "subtitle": "配置全局应用设置",
+    "general": "通用",
+    "appearance": "外观",
+    "advanced": "高级",
+    "autoLaunch": "开机自启",
+    "autoLaunchDescription": "系统启动时自动启动 DroidManager",
+    "language": "语言",
+    "theme": "主题",
+    "themeDark": "深色",
+    "themeLight": "浅色",
+    "themeSystem": "跟随系统"
+  },
+  "errors": {
+    "loadFailed": "加载数据失败",
+    "saveFailed": "保存失败",
+    "deleteFailed": "删除失败",
+    "invalidForm": "请修正表单错误",
+    "networkError": "网络错误",
+    "unknownError": "发生未知错误"
+  }
+}

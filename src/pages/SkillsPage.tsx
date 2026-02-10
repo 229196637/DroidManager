@@ -1,5 +1,4 @@
 import { useEffect, useState, useMemo } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import {
   Sparkles,
   Search,
@@ -31,8 +30,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { useProjectStore } from "@/stores/projectStore";
-import type { Skill, ConfigScope } from "@/types";
+import { useProjects, useSkills, useSaveSkill, useDeleteSkill } from "@/hooks";
+import type { Skill, ConfigScope, Project } from "@/types";
 
 function createBlankSkill(): Skill {
   return {
@@ -54,35 +53,19 @@ function scopeLabel(scope: ConfigScope): string {
 }
 
 export default function SkillsPage() {
-  const { projects } = useProjectStore();
+  const { data: projects = [] } = useProjects();
+  const { data: skills = [], isLoading: loading } = useSkills();
+  const saveSkillMutation = useSaveSkill();
+  const deleteSkillMutation = useDeleteSkill();
 
-  const [skills, setSkills] = useState<Skill[]>([]);
   const [selectedSkill, setSelectedSkill] = useState<Skill | null>(null);
   const [editSkill, setEditSkill] = useState<Skill | null>(null);
   const [isNew, setIsNew] = useState(false);
-  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [scopeFilter, setScopeFilter] = useState<string>("all");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-
-  const loadSkills = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const result = await invoke<Skill[]>("list_skills");
-      setSkills(result);
-    } catch (err) {
-      setError(String(err));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadSkills();
-  }, []);
 
   useEffect(() => {
     if (selectedSkill) {
@@ -95,17 +78,17 @@ export default function SkillsPage() {
     let result = skills;
     if (scopeFilter !== "all") {
       if (scopeFilter === "global") {
-        result = result.filter((s) => s.scope.type === "global");
+        result = result.filter((s: Skill) => s.scope.type === "global");
       } else {
         result = result.filter(
-          (s) => s.scope.type === "project" && s.scope.path === scopeFilter
+          (s: Skill) => s.scope.type === "project" && s.scope.path === scopeFilter
         );
       }
     }
     if (search.trim()) {
       const q = search.toLowerCase();
       result = result.filter(
-        (s) =>
+        (s: Skill) =>
           s.name.toLowerCase().includes(q) ||
           (s.description ?? "").toLowerCase().includes(q)
       );
@@ -135,8 +118,7 @@ export default function SkillsPage() {
     setSaving(true);
     setError(null);
     try {
-      await invoke("save_skill", { skill: editSkill });
-      await loadSkills();
+      await saveSkillMutation.mutateAsync(editSkill);
       setIsNew(false);
       setSelectedSkill(editSkill);
     } catch (err) {
@@ -151,11 +133,10 @@ export default function SkillsPage() {
     setSaving(true);
     setError(null);
     try {
-      await invoke("delete_skill", {
+      await deleteSkillMutation.mutateAsync({
         scope: selectedSkill.scope,
         name: selectedSkill.name,
       });
-      await loadSkills();
       setSelectedSkill(null);
       setEditSkill(null);
       setDeleteDialogOpen(false);
@@ -195,7 +176,7 @@ export default function SkillsPage() {
             <SelectContent>
               <SelectItem value="all">All Scopes</SelectItem>
               <SelectItem value="global">Global</SelectItem>
-              {projects.map((p) => (
+              {projects.map((p: Project) => (
                 <SelectItem key={p.path} value={p.path}>
                   {p.name}
                 </SelectItem>
@@ -335,7 +316,7 @@ export default function SkillsPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="global">Global</SelectItem>
-                    {projects.map((p) => (
+                    {projects.map((p: Project) => (
                       <SelectItem key={p.path} value={p.path}>
                         {p.name}
                       </SelectItem>

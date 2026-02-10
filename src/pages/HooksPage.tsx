@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import {
   Webhook,
   Plus,
@@ -29,8 +28,8 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useProjectStore } from "@/stores/projectStore";
-import type { HookCommand, HookMatcher, HooksConfig, ConfigScope, HookEventName } from "@/types";
+import { useProjects, useHooks, useHooksDisabled, useSaveHooks, useSetHooksDisabled } from "@/hooks";
+import type { HookCommand, HookMatcher, HooksConfig, ConfigScope, HookEventName, Project } from "@/types";
 
 interface HookEventInfo {
   name: HookEventName;
@@ -64,43 +63,32 @@ function createBlankMatcher(): HookMatcher {
 }
 
 export default function HooksPage() {
-  const { projects } = useProjectStore();
+  const { data: projects = [] } = useProjects();
+  const saveHooksMutation = useSaveHooks();
+  const setHooksDisabledMutation = useSetHooksDisabled();
 
   const [scope, setScope] = useState<ConfigScope>({ type: "global" });
-  const [hooksConfig, setHooksConfig] = useState<HooksConfig>({});
-  const [hooksDisabled, setHooksDisabled] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [editHooksConfig, setEditHooksConfig] = useState<HooksConfig>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const loadHooks = async (targetScope: ConfigScope) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [config, disabled] = await Promise.all([
-        invoke<HooksConfig>("get_hooks", { scope: targetScope }),
-        invoke<boolean>("get_hooks_disabled"),
-      ]);
-      setHooksConfig(config);
-      setHooksDisabled(disabled);
-    } catch (err) {
-      setError(String(err));
-      setHooksConfig({});
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { data: fetchedHooksConfig, isLoading: loading } = useHooks(scope);
+  const { data: hooksDisabled = false } = useHooksDisabled();
 
+  // Sync fetched hooks config into local editing state
   useEffect(() => {
-    loadHooks(scope);
-  }, [scope]);
+    if (fetchedHooksConfig) {
+      setEditHooksConfig(fetchedHooksConfig);
+    } else {
+      setEditHooksConfig({});
+    }
+  }, [fetchedHooksConfig]);
 
   const handleSave = async () => {
     setSaving(true);
     setError(null);
     try {
-      await invoke("save_hooks", { scope, hooks: hooksConfig });
-      await invoke("set_hooks_disabled", { disabled: hooksDisabled });
+      await saveHooksMutation.mutateAsync({ scope, hooks: editHooksConfig });
     } catch (err) {
       setError(String(err));
     } finally {
@@ -109,9 +97,8 @@ export default function HooksPage() {
   };
 
   const handleToggleDisabled = async (disabled: boolean) => {
-    setHooksDisabled(disabled);
     try {
-      await invoke("set_hooks_disabled", { disabled });
+      await setHooksDisabledMutation.mutateAsync(disabled);
     } catch (err) {
       setError(String(err));
     }
@@ -119,14 +106,14 @@ export default function HooksPage() {
 
   // Get matchers for a specific event
   const getMatchers = (eventName: HookEventName): HookMatcher[] => {
-    return hooksConfig[eventName] ?? [];
+    return editHooksConfig[eventName] ?? [];
   };
 
   // Add a new matcher to an event
   const addMatcher = (eventName: HookEventName) => {
     const currentMatchers = getMatchers(eventName);
-    setHooksConfig({
-      ...hooksConfig,
+    setEditHooksConfig({
+      ...editHooksConfig,
       [eventName]: [...currentMatchers, createBlankMatcher()],
     });
   };
@@ -136,12 +123,12 @@ export default function HooksPage() {
     const currentMatchers = getMatchers(eventName);
     const newMatchers = currentMatchers.filter((_, i) => i !== matcherIndex);
     if (newMatchers.length === 0) {
-      const newConfig = { ...hooksConfig };
+      const newConfig = { ...editHooksConfig };
       delete newConfig[eventName];
-      setHooksConfig(newConfig);
+      setEditHooksConfig(newConfig);
     } else {
-      setHooksConfig({
-        ...hooksConfig,
+      setEditHooksConfig({
+        ...editHooksConfig,
         [eventName]: newMatchers,
       });
     }
@@ -153,8 +140,8 @@ export default function HooksPage() {
     const newMatchers = currentMatchers.map((m, i) =>
       i === matcherIndex ? { ...m, matcher: pattern } : m
     );
-    setHooksConfig({
-      ...hooksConfig,
+    setEditHooksConfig({
+      ...editHooksConfig,
       [eventName]: newMatchers,
     });
   };
@@ -165,8 +152,8 @@ export default function HooksPage() {
     const newMatchers = currentMatchers.map((m, i) =>
       i === matcherIndex ? { ...m, hooks: [...m.hooks, createBlankHookCommand()] } : m
     );
-    setHooksConfig({
-      ...hooksConfig,
+    setEditHooksConfig({
+      ...editHooksConfig,
       [eventName]: newMatchers,
     });
   };
@@ -182,12 +169,12 @@ export default function HooksPage() {
     // Remove matcher if no hooks left
     const filteredMatchers = newMatchers.filter(m => m.hooks.length > 0);
     if (filteredMatchers.length === 0) {
-      const newConfig = { ...hooksConfig };
+      const newConfig = { ...editHooksConfig };
       delete newConfig[eventName];
-      setHooksConfig(newConfig);
+      setEditHooksConfig(newConfig);
     } else {
-      setHooksConfig({
-        ...hooksConfig,
+      setEditHooksConfig({
+        ...editHooksConfig,
         [eventName]: filteredMatchers,
       });
     }
@@ -208,8 +195,8 @@ export default function HooksPage() {
       );
       return { ...m, hooks: newHooks };
     });
-    setHooksConfig({
-      ...hooksConfig,
+    setEditHooksConfig({
+      ...editHooksConfig,
       [eventName]: newMatchers,
     });
   };
@@ -268,7 +255,7 @@ export default function HooksPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="global">Global</SelectItem>
-                {projects.map((p) => (
+                {projects.map((p: Project) => (
                   <SelectItem key={p.path} value={p.path}>
                     {p.name}
                   </SelectItem>
