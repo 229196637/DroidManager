@@ -31,10 +31,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { useDroids, useSaveDroid, useDeleteDroid } from "@/hooks";
-import { useModels } from "@/hooks";
-import { useProjects } from "@/hooks";
-import type { Droid, ConfigScope, ToolsConfig, CustomModel, Project } from "@/types";
+import { useDroids, useSaveDroid, useDeleteDroid, useProjects } from "@/hooks";
+import { ModelSelector } from "@/components/ModelSelector";
+import type { Droid, ConfigScope, ToolsConfig, Project } from "@/types";
 
 import Editor from "@monaco-editor/react";
 
@@ -78,7 +77,6 @@ function droidToMarkdown(droid: Droid): string {
 
 export default function DroidsPage() {
   const { data: droids = [], isLoading: loading } = useDroids();
-  const { data: models = [] } = useModels();
   const { data: projects = [] } = useProjects();
   const saveDroidMutation = useSaveDroid();
   const deleteDroidMutation = useDeleteDroid();
@@ -325,26 +323,11 @@ export default function DroidsPage() {
                   {/* Model */}
                   <div className="space-y-1.5">
                     <Label>Model</Label>
-                    <Select
-                      value={editDroid.model || "__inherit__"}
-                      onValueChange={(v) =>
-                        updateField("model", v === "__inherit__" ? "" : v)
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Inherit default" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="__inherit__">
-                          Inherit (use default)
-                        </SelectItem>
-                        {models.map((m: CustomModel) => (
-                          <SelectItem key={m.id || m.model} value={m.model}>
-                            {m.displayName || m.model}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <ModelSelector
+                      value={editDroid.model || "inherit"}
+                      onChange={(v) => updateField("model", v === "inherit" ? "" : v)}
+                      includeInherit={true}
+                    />
                   </div>
 
                   {/* Reasoning Effort */}
