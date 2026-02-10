@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { open } from "@tauri-apps/plugin-dialog";
 import {
   Save,
   Loader2,
@@ -11,6 +13,8 @@ import {
   Volume2,
   Shield,
   Monitor,
+  Languages,
+  FolderSearch,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -64,6 +68,7 @@ const DEFAULT_SETTINGS: AppSettings = {
 
 export default function SettingsPage() {
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation();
   const { data: projects = [], isLoading: projectsLoading } = useProjects();
   const { data: savedSettings, isLoading: settingsLoading } = useSettings();
   const addProjectMutation = useAddProject();
@@ -90,6 +95,22 @@ export default function SettingsPage() {
       setDenylistText((merged.commandDenylist ?? []).join("\n"));
     }
   }, [savedSettings]);
+
+  // Open native folder picker dialog
+  const handleBrowseFolder = async () => {
+    try {
+      const selected = await open({
+        directory: true,
+        multiple: false,
+        title: t("settings.selectProjectFolder"),
+      });
+      if (selected) {
+        setAddProjectPath(selected as string);
+      }
+    } catch (err) {
+      console.error("Failed to open folder dialog:", err);
+    }
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -358,6 +379,46 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
+        {/* Language Settings */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Languages className="h-5 w-5 text-muted-foreground" />
+              <div>
+                <CardTitle className="text-base">{t("settings.language")}</CardTitle>
+                <CardDescription>
+                  {t("settings.languageDescription")}
+                </CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-1.5">
+              <Label>{t("settings.selectLanguage")}</Label>
+              <Select
+                value={i18n.language}
+                onValueChange={(v) => i18n.changeLanguage(v)}
+              >
+                <SelectTrigger className="w-[200px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="en">
+                    <span className="flex items-center gap-2">
+                      <span>🇺🇸</span> English
+                    </span>
+                  </SelectItem>
+                  <SelectItem value="zh">
+                    <span className="flex items-center gap-2">
+                      <span>🇨🇳</span> 中文
+                    </span>
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Command Allowlist / Denylist */}
         <Card>
           <CardHeader>
@@ -459,33 +520,45 @@ export default function SettingsPage() {
       <Dialog open={addProjectDialogOpen} onOpenChange={setAddProjectDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Add Project</DialogTitle>
+            <DialogTitle>{t("settings.addProject")}</DialogTitle>
             <DialogDescription>
-              Enter the path to a project directory to register it.
+              {t("settings.addProjectDescription")}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
-            <Label htmlFor="project-path">Project Path</Label>
-            <Input
-              id="project-path"
-              value={addProjectPath}
-              onChange={(e) => setAddProjectPath(e.target.value)}
-              placeholder="D:\Projects\my-project"
-            />
+            <Label htmlFor="project-path">{t("settings.projectPath")}</Label>
+            <div className="flex gap-2">
+              <Input
+                id="project-path"
+                value={addProjectPath}
+                onChange={(e) => setAddProjectPath(e.target.value)}
+                placeholder="D:\Projects\my-project"
+                className="flex-1"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                onClick={handleBrowseFolder}
+                title={t("settings.browse")}
+              >
+                <FolderSearch className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
           <DialogFooter>
             <Button
               variant="outline"
               onClick={() => setAddProjectDialogOpen(false)}
             >
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               onClick={handleAddProject}
               disabled={saving || !addProjectPath.trim()}
             >
               {saving && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-              Add
+              {t("common.add")}
             </Button>
           </DialogFooter>
         </DialogContent>

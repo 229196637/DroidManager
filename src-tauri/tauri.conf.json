@@ -34,5 +34,7 @@
       "icons/icon.ico"
     ]
   },
-  "plugins": {}
+  "plugins": {
+    "dialog": {}
+  }
 }

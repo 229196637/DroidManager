@@ -204,10 +204,19 @@
     "autoLaunch": "开机自启",
     "autoLaunchDescription": "系统启动时自动启动 DroidManager",
     "language": "语言",
+    "languageDescription": "选择您偏好的界面语言",
+    "selectLanguage": "选择语言",
     "theme": "主题",
     "themeDark": "深色",
     "themeLight": "浅色",
-    "themeSystem": "跟随系统"
+    "themeSystem": "跟随系统",
+    "addProject": "添加项目",
+    "addProjectDescription": "选择或输入项目目录路径以注册它。",
+    "projectPath": "项目路径",
+    "browse": "浏览",
+    "selectProjectFolder": "选择项目文件夹",
+    "removeProject": "移除项目",
+    "removeProjectConfirm": "确定要从注册表中移除此项目吗？这不会删除任何文件。"
   },
   "errors": {
     "loadFailed": "加载数据失败",

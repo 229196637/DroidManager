@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { NavLink } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   LayoutDashboard,
   Bot,
@@ -29,25 +30,26 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { LanguageToggle } from "@/components/LanguageToggle";
 import { cn } from "@/lib/utils";
 import { useProjects } from "@/hooks";
 import type { Project, ConfigScope } from "@/types";
 
 interface NavItem {
-  label: string;
+  labelKey: string;
   icon: React.ComponentType<{ className?: string }>;
   to: string;
 }
 
 const navItems: NavItem[] = [
-  { label: "Dashboard", icon: LayoutDashboard, to: "/" },
-  { label: "Droids", icon: Bot, to: "/droids" },
-  { label: "Skills", icon: Sparkles, to: "/skills" },
-  { label: "Commands", icon: Terminal, to: "/commands" },
-  { label: "Hooks", icon: Webhook, to: "/hooks" },
-  { label: "AGENTS.md", icon: FileText, to: "/agents" },
-  { label: "Models", icon: Brain, to: "/models" },
-  { label: "Settings", icon: Settings, to: "/settings" },
+  { labelKey: "nav.dashboard", icon: LayoutDashboard, to: "/" },
+  { labelKey: "nav.droids", icon: Bot, to: "/droids" },
+  { labelKey: "nav.skills", icon: Sparkles, to: "/skills" },
+  { labelKey: "nav.commands", icon: Terminal, to: "/commands" },
+  { labelKey: "nav.hooks", icon: Webhook, to: "/hooks" },
+  { labelKey: "nav.agents", icon: FileText, to: "/agents" },
+  { labelKey: "nav.models", icon: Brain, to: "/models" },
+  { labelKey: "nav.settings", icon: Settings, to: "/settings" },
 ];
 
 interface SidebarProps {
@@ -56,14 +58,15 @@ interface SidebarProps {
 }
 
 export function Sidebar({ collapsed, onToggle }: SidebarProps) {
+  const { t } = useTranslation();
   const { data: projects = [] } = useProjects();
   const [projectMenuOpen, setProjectMenuOpen] = useState(false);
   const [activeScope, setActiveScope] = useState<ConfigScope>({ type: "global" });
 
   const activeScopeLabel =
     activeScope.type === "global"
-      ? "Global"
-      : projects.find((p: Project) => p.path === activeScope.path)?.name ?? "Project";
+      ? t("common.global")
+      : projects.find((p: Project) => p.path === activeScope.path)?.name ?? t("common.project");
 
   return (
     <aside
@@ -106,6 +109,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
         <nav className="flex flex-col gap-1 px-2">
           {navItems.map((item) => {
             const Icon = item.icon;
+            const label = t(item.labelKey);
             const link = (
               <NavLink
                 key={item.to}
@@ -121,7 +125,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
                 }
               >
                 <Icon className="h-4 w-4 shrink-0" />
-                {!collapsed && <span>{item.label}</span>}
+                {!collapsed && <span>{label}</span>}
               </NavLink>
             );
 
@@ -130,7 +134,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
                 <Tooltip key={item.to} delayDuration={0}>
                   <TooltipTrigger asChild>{link}</TooltipTrigger>
                   <TooltipContent side="right" sideOffset={10}>
-                    {item.label}
+                    {label}
                   </TooltipContent>
                 </Tooltip>
               );
@@ -199,9 +203,10 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
         </DropdownMenu>
       </div>
 
-      {/* Theme Toggle */}
-      <div className={cn("p-2 border-t border-sidebar-border", collapsed && "flex justify-center")}>
+      {/* Theme & Language Toggle */}
+      <div className={cn("p-2 border-t border-sidebar-border flex gap-1", collapsed ? "flex-col items-center" : "justify-center")}>
         <ThemeToggle />
+        <LanguageToggle />
       </div>
     </aside>
   );
