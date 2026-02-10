@@ -72,6 +72,12 @@ pub fn run() {
             commands::converter::batch_export_all_skills,
             commands::converter::batch_export_all_droids,
             commands::converter::get_available_cli_tools,
+            // installer
+            commands::installer::get_installer_system_info,
+            commands::installer::check_installed_cli_tools,
+            commands::installer::get_available_package_managers,
+            commands::installer::install_factory_cli,
+            commands::installer::update_factory_cli,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

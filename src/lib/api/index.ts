@@ -182,3 +182,38 @@ export const converterApi = {
   /** Get list of available CLI tools (based on existing directories) */
   getAvailableTools: () => invoke<string[]>("get_available_cli_tools"),
 };
+
+// ============================================================
+// Installer API (CLI Download & Installation)
+// ============================================================
+export interface CliToolInfo {
+  name: string;
+  installed: boolean;
+  version?: string;
+  path?: string;
+}
+
+export interface SystemInfo {
+  os: string;
+  arch: string;
+  availablePackageManagers: string[];
+  recommendedPackageManager?: string;
+  cliTools: CliToolInfo[];
+}
+
+export const installerApi = {
+  /** Get system information including available package managers */
+  getSystemInfo: () => invoke<SystemInfo>("get_installer_system_info"),
+  
+  /** Check which CLI tools are installed */
+  checkCliTools: () => invoke<CliToolInfo[]>("check_installed_cli_tools"),
+  
+  /** Get list of available package managers */
+  getPackageManagers: () => invoke<string[]>("get_available_package_managers"),
+  
+  /** Install Factory CLI using specified package manager */
+  installCli: (packageManager: string) => invoke<string>("install_factory_cli", { packageManager }),
+  
+  /** Update Factory CLI using specified package manager */
+  updateCli: (packageManager: string) => invoke<string>("update_factory_cli", { packageManager }),
+};

@@ -2,6 +2,7 @@ pub mod agents;
 pub mod converter;
 pub mod droids;
 pub mod hooks;
+pub mod installer;
 pub mod models;
 pub mod projects;
 pub mod scanner;

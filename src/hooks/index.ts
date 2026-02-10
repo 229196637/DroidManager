@@ -57,3 +57,12 @@ export {
   useBatchExportSkills,
   useBatchExportDroids,
 } from "./useConverter";
+
+// Installer (CLI download & installation)
+export {
+  useSystemInfo,
+  useCliTools,
+  usePackageManagers,
+  useInstallCli,
+  useUpdateCli,
+} from "./useInstaller";
