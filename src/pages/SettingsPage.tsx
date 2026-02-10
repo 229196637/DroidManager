@@ -186,9 +186,9 @@ export default function SettingsPage() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
+            <h1 className="text-3xl font-bold tracking-tight">{t("settings.title")}</h1>
             <p className="text-muted-foreground">
-              Configure DroidManager and Factory CLI preferences
+              {t("settings.subtitle")}
             </p>
           </div>
           <Button onClick={handleSave} disabled={saving}>
@@ -197,7 +197,7 @@ export default function SettingsPage() {
             ) : (
               <Save className="mr-2 h-4 w-4" />
             )}
-            Save Settings
+            {t("settings.saveSettings")}
           </Button>
         </div>
 
@@ -214,9 +214,9 @@ export default function SettingsPage() {
               <div className="flex items-center gap-2">
                 <Brain className="h-5 w-5 text-muted-foreground" />
                 <div>
-                  <CardTitle className="text-base">Models</CardTitle>
+                  <CardTitle className="text-base">{t("settings.models.title")}</CardTitle>
                   <CardDescription>
-                    Manage BYOK model configurations and defaults
+                    {t("settings.models.description")}
                   </CardDescription>
                 </div>
               </div>
@@ -225,7 +225,7 @@ export default function SettingsPage() {
                 size="sm"
                 onClick={() => navigate("/models")}
               >
-                Manage Models
+                {t("settings.models.manage")}
                 <ArrowRight className="ml-1 h-3 w-3" />
               </Button>
             </div>
@@ -238,9 +238,9 @@ export default function SettingsPage() {
             <div className="flex items-center gap-2">
               <Shield className="h-5 w-5 text-muted-foreground" />
               <div>
-                <CardTitle className="text-base">Autonomy & Behavior</CardTitle>
+                <CardTitle className="text-base">{t("settings.autonomy.title")}</CardTitle>
                 <CardDescription>
-                  Control how the AI agent operates
+                  {t("settings.autonomy.description")}
                 </CardDescription>
               </div>
             </div>
@@ -248,7 +248,7 @@ export default function SettingsPage() {
           <CardContent className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-1.5">
-                <Label>Autonomy Level</Label>
+                <Label>{t("settings.autonomy.level")}</Label>
                 <Select
                   value={settings.autonomyLevel}
                   onValueChange={(v) => updateSetting("autonomyLevel", v)}
@@ -257,15 +257,15 @@ export default function SettingsPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="full">Full</SelectItem>
-                    <SelectItem value="semi">Semi</SelectItem>
-                    <SelectItem value="manual">Manual</SelectItem>
+                    <SelectItem value="full">{t("settings.autonomy.full")}</SelectItem>
+                    <SelectItem value="semi">{t("settings.autonomy.semi")}</SelectItem>
+                    <SelectItem value="manual">{t("settings.autonomy.manual")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="space-y-1.5">
-                <Label>Diff Mode</Label>
+                <Label>{t("settings.diffMode.label")}</Label>
                 <Select
                   value={settings.diffMode}
                   onValueChange={(v) => updateSetting("diffMode", v)}
@@ -274,9 +274,9 @@ export default function SettingsPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="unified">Unified</SelectItem>
-                    <SelectItem value="split">Split</SelectItem>
-                    <SelectItem value="inline">Inline</SelectItem>
+                    <SelectItem value="unified">{t("settings.diffMode.unified")}</SelectItem>
+                    <SelectItem value="split">{t("settings.diffMode.split")}</SelectItem>
+                    <SelectItem value="inline">{t("settings.diffMode.inline")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -286,9 +286,9 @@ export default function SettingsPage() {
 
             <div className="flex items-center justify-between">
               <div>
-                <Label htmlFor="cloud-sync">Cloud Session Sync</Label>
+                <Label htmlFor="cloud-sync">{t("settings.cloudSync.label")}</Label>
                 <p className="text-xs text-muted-foreground">
-                  Sync sessions across devices via cloud
+                  {t("settings.cloudSync.description")}
                 </p>
               </div>
               <Switch
@@ -300,9 +300,9 @@ export default function SettingsPage() {
 
             <div className="flex items-center justify-between">
               <div>
-                <Label htmlFor="custom-droids">Enable Custom Droids</Label>
+                <Label htmlFor="custom-droids">{t("settings.customDroids.label")}</Label>
                 <p className="text-xs text-muted-foreground">
-                  Allow loading custom droid configurations
+                  {t("settings.customDroids.description")}
                 </p>
               </div>
               <Switch
@@ -314,9 +314,9 @@ export default function SettingsPage() {
 
             <div className="flex items-center justify-between">
               <div>
-                <Label htmlFor="hooks-disabled">Disable Hooks</Label>
+                <Label htmlFor="hooks-disabled">{t("settings.hooksDisabled.label")}</Label>
                 <p className="text-xs text-muted-foreground">
-                  Globally disable all hook commands
+                  {t("settings.hooksDisabled.description")}
                 </p>
               </div>
               <Switch
@@ -334,9 +334,9 @@ export default function SettingsPage() {
             <div className="flex items-center gap-2">
               <Volume2 className="h-5 w-5 text-muted-foreground" />
               <div>
-                <CardTitle className="text-base">Sound</CardTitle>
+                <CardTitle className="text-base">{t("settings.sound.title")}</CardTitle>
                 <CardDescription>
-                  Configure notification sounds
+                  {t("settings.sound.description")}
                 </CardDescription>
               </div>
             </div>
@@ -344,9 +344,9 @@ export default function SettingsPage() {
           <CardContent className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <Label htmlFor="sound-enabled">Enable Sounds</Label>
+                <Label htmlFor="sound-enabled">{t("settings.sound.enabled")}</Label>
                 <p className="text-xs text-muted-foreground">
-                  Play sounds for notifications and events
+                  {t("settings.sound.enabledDescription")}
                 </p>
               </div>
               <Switch
@@ -358,7 +358,7 @@ export default function SettingsPage() {
 
             {settings.soundEnabled && (
               <div className="space-y-1.5">
-                <Label>Volume</Label>
+                <Label>{t("settings.sound.volume")}</Label>
                 <div className="flex items-center gap-3">
                   <input
                     type="range"
@@ -425,9 +425,9 @@ export default function SettingsPage() {
             <div className="flex items-center gap-2">
               <Monitor className="h-5 w-5 text-muted-foreground" />
               <div>
-                <CardTitle className="text-base">Command Access Control</CardTitle>
+                <CardTitle className="text-base">{t("settings.commandAccess.title")}</CardTitle>
                 <CardDescription>
-                  Control which commands the agent can execute
+                  {t("settings.commandAccess.description")}
                 </CardDescription>
               </div>
             </div>
@@ -435,22 +435,22 @@ export default function SettingsPage() {
           <CardContent className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-1.5">
-                <Label>Command Allowlist</Label>
+                <Label>{t("settings.commandAccess.allowlist")}</Label>
                 <textarea
                   value={allowlistText}
                   onChange={(e) => setAllowlistText(e.target.value)}
-                  placeholder="One command pattern per line (empty = allow all)"
+                  placeholder={t("settings.commandAccess.allowlistPlaceholder")}
                   rows={4}
                   className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-xs shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label>Command Denylist</Label>
+                <Label>{t("settings.commandAccess.denylist")}</Label>
                 <textarea
                   value={denylistText}
                   onChange={(e) => setDenylistText(e.target.value)}
-                  placeholder="One command pattern per line"
+                  placeholder={t("settings.commandAccess.denylistPlaceholder")}
                   rows={4}
                   className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-xs shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 />
@@ -466,9 +466,9 @@ export default function SettingsPage() {
               <div className="flex items-center gap-2">
                 <FolderOpen className="h-5 w-5 text-muted-foreground" />
                 <div>
-                  <CardTitle className="text-base">Projects</CardTitle>
+                  <CardTitle className="text-base">{t("settings.projects.title")}</CardTitle>
                   <CardDescription>
-                    Manage registered project directories
+                    {t("settings.projects.description")}
                   </CardDescription>
                 </div>
               </div>
@@ -478,14 +478,14 @@ export default function SettingsPage() {
                 onClick={() => setAddProjectDialogOpen(true)}
               >
                 <Plus className="mr-1 h-3 w-3" />
-                Add Project
+                {t("settings.addProject")}
               </Button>
             </div>
           </CardHeader>
           <CardContent>
             {projects.length === 0 ? (
               <p className="py-4 text-center text-sm text-muted-foreground">
-                No projects registered
+                {t("settings.projects.noProjects")}
               </p>
             ) : (
               <div className="space-y-2">
@@ -573,10 +573,9 @@ export default function SettingsPage() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Remove Project</DialogTitle>
+            <DialogTitle>{t("settings.removeProject")}</DialogTitle>
             <DialogDescription>
-              Are you sure you want to remove this project from the registry?
-              This will not delete any files.
+              {t("settings.removeProjectConfirm")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -584,7 +583,7 @@ export default function SettingsPage() {
               variant="outline"
               onClick={() => setDeleteProjectPath(null)}
             >
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               variant="destructive"
@@ -592,7 +591,7 @@ export default function SettingsPage() {
               disabled={saving}
             >
               {saving && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-              Remove
+              {t("common.delete")}
             </Button>
           </DialogFooter>
         </DialogContent>

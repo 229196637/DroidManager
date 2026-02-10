@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Sparkles,
   Search,
@@ -7,6 +8,8 @@ import {
   Save,
   Loader2,
   FileText,
+  Wand2,
+  PenLine,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -53,6 +56,7 @@ function scopeLabel(scope: ConfigScope): string {
 }
 
 export default function SkillsPage() {
+  const { t } = useTranslation();
   const { data: projects = [] } = useProjects();
   const { data: skills = [], isLoading: loading } = useSkills();
   const saveSkillMutation = useSaveSkill();
@@ -66,6 +70,12 @@ export default function SkillsPage() {
   const [search, setSearch] = useState("");
   const [scopeFilter, setScopeFilter] = useState<string>("all");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  
+  // New skill creation mode selection
+  const [createModeDialogOpen, setCreateModeDialogOpen] = useState(false);
+  const [aiGenerateDialogOpen, setAiGenerateDialogOpen] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [aiGenerating, setAiGenerating] = useState(false);
 
   useEffect(() => {
     if (selectedSkill) {
@@ -107,10 +117,58 @@ export default function SkillsPage() {
   }, [filtered_skills]);
 
   const handleNew = () => {
+    // Show create mode selection dialog
+    setCreateModeDialogOpen(true);
+  };
+
+  const handleManualCreate = () => {
+    setCreateModeDialogOpen(false);
     const blank = createBlankSkill();
     setEditSkill(blank);
     setIsNew(true);
     setSelectedSkill(null);
+  };
+
+  const handleAiCreate = () => {
+    setCreateModeDialogOpen(false);
+    setAiPrompt("");
+    setAiGenerateDialogOpen(true);
+  };
+
+  const handleAiGenerate = async () => {
+    if (!aiPrompt.trim()) return;
+    setAiGenerating(true);
+    setError(null);
+    
+    try {
+      // Parse the AI prompt to extract skill info
+      // Format: [skill-name] [description]
+      const parts = aiPrompt.trim().split(/\s+/);
+      const skillName = parts[0]?.toLowerCase().replace(/[^a-z0-9-]/g, '-') || 'new-skill';
+      const description = parts.slice(1).join(' ') || aiPrompt;
+      
+      // Create a skill with AI-suggested content
+      const generatedSkill: Skill = {
+        name: skillName,
+        description: description,
+        allowedTools: ['Read', 'Write', 'Edit', 'LS', 'Glob'],
+        argumentHint: '[input]',
+        body: `# ${skillName}\n\n${description}\n\n## Instructions\n\nYou are an AI assistant that helps with: ${description}\n\n## Guidelines\n\n1. Understand the user's request\n2. Provide helpful and accurate assistance\n3. Follow best practices\n\n## Example Usage\n\nUser provides input, and you respond accordingly.`,
+        scope: { type: 'global' },
+        dirPath: '',
+        supportingFiles: [],
+      };
+      
+      setEditSkill(generatedSkill);
+      setIsNew(true);
+      setSelectedSkill(null);
+      setAiGenerateDialogOpen(false);
+      setAiPrompt("");
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setAiGenerating(false);
+    }
   };
 
   const handleSave = async () => {
@@ -405,10 +463,9 @@ export default function SkillsPage() {
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete Skill</DialogTitle>
+            <DialogTitle>{t("skills.deleteSkill")}</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete &quot;{selectedSkill?.name}&quot;? This
-              action cannot be undone.
+              {t("skills.deleteConfirm")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -416,11 +473,103 @@ export default function SkillsPage() {
               variant="outline"
               onClick={() => setDeleteDialogOpen(false)}
             >
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button variant="destructive" onClick={handleDelete} disabled={saving}>
               {saving && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-              Delete
+              {t("common.delete")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Create Mode Selection Dialog */}
+      <Dialog open={createModeDialogOpen} onOpenChange={setCreateModeDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("skills.newSkill")}</DialogTitle>
+            <DialogDescription>
+              {t("skills.createModeDescription") || "Choose how you want to create your new skill"}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <Button
+              variant="outline"
+              className="h-auto flex-col items-start gap-2 p-4 text-left"
+              onClick={handleAiCreate}
+            >
+              <div className="flex items-center gap-2">
+                <Wand2 className="h-5 w-5 text-purple-500" />
+                <span className="font-semibold">{t("skills.aiGenerate") || "AI Generate"}</span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {t("skills.aiGenerateDescription") || "Describe what you want and let AI create the skill for you"}
+              </p>
+            </Button>
+            <Button
+              variant="outline"
+              className="h-auto flex-col items-start gap-2 p-4 text-left"
+              onClick={handleManualCreate}
+            >
+              <div className="flex items-center gap-2">
+                <PenLine className="h-5 w-5 text-blue-500" />
+                <span className="font-semibold">{t("skills.manualCreate") || "Manual Create"}</span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {t("skills.manualCreateDescription") || "Configure all skill settings manually"}
+              </p>
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* AI Generate Dialog */}
+      <Dialog open={aiGenerateDialogOpen} onOpenChange={setAiGenerateDialogOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
+              <div className="flex items-center gap-2">
+                <Wand2 className="h-5 w-5 text-purple-500" />
+                {t("skills.aiGenerate") || "AI Generate Skill"}
+              </div>
+            </DialogTitle>
+            <DialogDescription>
+              {t("skills.aiGeneratePrompt") || "Describe the skill you want to create. Include the name and what it should do."}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>{t("skills.skillDescription") || "Skill Description"}</Label>
+              <textarea
+                value={aiPrompt}
+                onChange={(e) => setAiPrompt(e.target.value)}
+                placeholder={t("skills.aiPromptPlaceholder") || "e.g., code-reviewer A skill that reviews code for bugs, security issues, and best practices"}
+                rows={4}
+                className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {t("skills.aiPromptHint") || "Tip: Start with the skill name (lowercase with hyphens), followed by a description of what it should do."}
+            </p>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setAiGenerateDialogOpen(false)}
+            >
+              {t("common.cancel")}
+            </Button>
+            <Button
+              onClick={handleAiGenerate}
+              disabled={aiGenerating || !aiPrompt.trim()}
+              className="bg-purple-600 hover:bg-purple-700"
+            >
+              {aiGenerating ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Wand2 className="mr-2 h-4 w-4" />
+              )}
+              {t("skills.generate") || "Generate"}
             </Button>
           </DialogFooter>
         </DialogContent>

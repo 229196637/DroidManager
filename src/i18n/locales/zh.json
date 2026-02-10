@@ -82,7 +82,17 @@
     "newSkill": "新建技能",
     "editSkill": "编辑技能",
     "deleteSkill": "删除技能",
-    "deleteConfirm": "确定要删除这个技能吗？",
+    "deleteConfirm": "确定要删除这个技能吗？此操作无法撤销。",
+    "createModeDescription": "选择创建新技能的方式",
+    "aiGenerate": "AI 生成",
+    "aiGenerateDescription": "描述您想要的功能，让 AI 为您创建技能",
+    "manualCreate": "手动创建",
+    "manualCreateDescription": "手动配置所有技能设置",
+    "aiGeneratePrompt": "描述您想要创建的技能。包括名称和功能说明。",
+    "skillDescription": "技能描述",
+    "aiPromptPlaceholder": "例如：code-reviewer 一个用于检查代码中的错误、安全问题和最佳实践的技能",
+    "aiPromptHint": "提示：以技能名称开头（小写字母和连字符），然后描述它应该做什么。",
+    "generate": "生成",
     "form": {
       "name": "名称",
       "description": "描述",
@@ -91,7 +101,9 @@
       "argumentHint": "参数提示",
       "body": "技能提示词"
     },
-    "supportingFiles": "支持文件"
+    "supportingFiles": "支持文件",
+    "noSkills": "未找到技能",
+    "selectSkill": "从列表中选择一个技能或创建新技能"
   },
   "commands": {
     "title": "命令",
@@ -197,7 +209,8 @@
   },
   "settings": {
     "title": "设置",
-    "subtitle": "配置全局应用设置",
+    "subtitle": "配置 DroidManager 和 Factory CLI 偏好设置",
+    "saveSettings": "保存设置",
     "general": "通用",
     "appearance": "外观",
     "advanced": "高级",
@@ -216,7 +229,58 @@
     "browse": "浏览",
     "selectProjectFolder": "选择项目文件夹",
     "removeProject": "移除项目",
-    "removeProjectConfirm": "确定要从注册表中移除此项目吗？这不会删除任何文件。"
+    "removeProjectConfirm": "确定要从注册表中移除此项目吗？这不会删除任何文件。",
+    "models": {
+      "title": "模型",
+      "description": "管理 BYOK 模型配置和默认设置",
+      "manage": "管理模型"
+    },
+    "autonomy": {
+      "title": "自主性与行为",
+      "description": "控制 AI 代理的运行方式",
+      "level": "自主级别",
+      "full": "完全自主",
+      "semi": "半自主",
+      "manual": "手动"
+    },
+    "diffMode": {
+      "label": "差异模式",
+      "unified": "统一",
+      "split": "分栏",
+      "inline": "内联"
+    },
+    "cloudSync": {
+      "label": "云端会话同步",
+      "description": "通过云端跨设备同步会话"
+    },
+    "customDroids": {
+      "label": "启用自定义 Droids",
+      "description": "允许加载自定义 Droid 配置"
+    },
+    "hooksDisabled": {
+      "label": "禁用钩子",
+      "description": "全局禁用所有钩子命令"
+    },
+    "sound": {
+      "title": "声音",
+      "description": "配置通知声音",
+      "enabled": "启用声音",
+      "enabledDescription": "为通知和事件播放声音",
+      "volume": "音量"
+    },
+    "commandAccess": {
+      "title": "命令访问控制",
+      "description": "控制代理可以执行的命令",
+      "allowlist": "命令白名单",
+      "allowlistPlaceholder": "每行一个命令模式（留空表示允许所有）",
+      "denylist": "命令黑名单",
+      "denylistPlaceholder": "每行一个命令模式"
+    },
+    "projects": {
+      "title": "项目",
+      "description": "管理已注册的项目目录",
+      "noProjects": "未注册任何项目"
+    }
   },
   "errors": {
     "loadFailed": "加载数据失败",
