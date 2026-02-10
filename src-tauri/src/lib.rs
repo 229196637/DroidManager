@@ -66,6 +66,12 @@ pub fn run() {
             commands::scanner::get_cached_droids,
             commands::scanner::get_cached_skills_by_source,
             commands::scanner::get_cached_droids_by_source,
+            // converter
+            commands::converter::export_skill,
+            commands::converter::export_droid,
+            commands::converter::batch_export_all_skills,
+            commands::converter::batch_export_all_droids,
+            commands::converter::get_available_cli_tools,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

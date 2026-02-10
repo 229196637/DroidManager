@@ -63,4 +63,12 @@ export const queryKeys = {
     all: ["settings"] as const,
     global: () => [...queryKeys.settings.all, "global"] as const,
   },
+  // Scanner
+  scanner: {
+    all: ["scanner"] as const,
+    cachedSkills: ["scanner", "cachedSkills"] as const,
+    cachedDroids: ["scanner", "cachedDroids"] as const,
+    cachedSkillsBySource: (source: string) => ["scanner", "cachedSkills", source] as const,
+    cachedDroidsBySource: (source: string) => ["scanner", "cachedDroids", source] as const,
+  },
 } as const;

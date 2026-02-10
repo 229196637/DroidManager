@@ -48,3 +48,12 @@ export {
   type CachedDroid,
   type ScanResult,
 } from "./useScanner";
+
+// Converter (multi-CLI integration)
+export {
+  useAvailableCliTools,
+  useExportSkill,
+  useExportDroid,
+  useBatchExportSkills,
+  useBatchExportDroids,
+} from "./useConverter";

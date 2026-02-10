@@ -149,3 +149,36 @@ export const scannerApi = {
   getCachedSkillsBySource: (source: string) => invoke<CachedSkill[]>("get_cached_skills_by_source", { source }),
   getCachedDroidsBySource: (source: string) => invoke<CachedDroid[]>("get_cached_droids_by_source", { source }),
 };
+
+// ============================================================
+// Converter API (Multi-CLI Integration)
+// ============================================================
+export type CliTool = "factory" | "claude" | "opencode";
+
+export interface ConversionResult {
+  success: boolean;
+  sourcePath: string;
+  targetPath: string;
+  message: string;
+}
+
+export const converterApi = {
+  /** Export a single skill to another CLI tool */
+  exportSkill: (skillName: string, source: CliTool, target: CliTool) =>
+    invoke<ConversionResult>("export_skill", { skillName, source, target }),
+  
+  /** Export a single droid to another CLI tool */
+  exportDroid: (droidName: string, source: CliTool, target: CliTool) =>
+    invoke<ConversionResult>("export_droid", { droidName, source, target }),
+  
+  /** Batch export all skills from one source to another */
+  batchExportSkills: (source: CliTool, target: CliTool) =>
+    invoke<ConversionResult[]>("batch_export_all_skills", { source, target }),
+  
+  /** Batch export all droids from one source to another */
+  batchExportDroids: (source: CliTool, target: CliTool) =>
+    invoke<ConversionResult[]>("batch_export_all_droids", { source, target }),
+  
+  /** Get list of available CLI tools (based on existing directories) */
+  getAvailableTools: () => invoke<string[]>("get_available_cli_tools"),
+};
