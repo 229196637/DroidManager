@@ -99,11 +99,16 @@ export default function SettingsPage() {
     testResult?: "success" | "failed";
     latency?: number;
   }
-  const [cliStatuses, setCliStatuses] = useState<CliStatus[]>([
-    { name: "Factory CLI", installed: false },
-    { name: "Claude Code", installed: false },
-    { name: "OpenCode", installed: false },
-  ]);
+  
+  // Backend CLI tool info type
+  interface CliToolInfo {
+    name: string;
+    installed: boolean;
+    version?: string;
+    path?: string;
+  }
+  
+  const [cliStatuses, setCliStatuses] = useState<CliStatus[]>([]);
   const [refreshingCli, setRefreshingCli] = useState(false);
 
   const loading = projectsLoading || settingsLoading;
@@ -130,24 +135,32 @@ export default function SettingsPage() {
       // Import invoke dynamically to check CLI installations
       const { invoke } = await import("@tauri-apps/api/core");
       
-      const newStatuses = await Promise.all(
-        cliStatuses.map(async (cli) => {
-          try {
-            // Try to detect CLI installation
-            const result = await invoke<{ installed: boolean; version?: string; path?: string }>(
-              "check_cli_status",
-              { cliName: cli.name }
-            );
-            return { ...cli, ...result };
-          } catch {
-            // If command doesn't exist, try shell detection
-            return { ...cli, installed: false };
-          }
-        })
-      );
+      // Call the correct command to get all CLI tools status
+      const tools = await invoke<CliToolInfo[]>("check_installed_cli_tools");
+      
+      // Map backend names to display names
+      const nameMap: Record<string, string> = {
+        factory: "Factory CLI",
+        claude: "Claude Code",
+        opencode: "OpenCode",
+      };
+      
+      const newStatuses: CliStatus[] = tools.map((tool) => ({
+        name: nameMap[tool.name] || tool.name,
+        installed: tool.installed,
+        version: tool.version,
+        path: tool.path,
+      }));
+      
       setCliStatuses(newStatuses);
     } catch (err) {
       console.error("Failed to refresh CLI status:", err);
+      // If the command fails, show default empty state
+      setCliStatuses([
+        { name: "Factory CLI", installed: false },
+        { name: "Claude Code", installed: false },
+        { name: "OpenCode", installed: false },
+      ]);
     } finally {
       setRefreshingCli(false);
     }
@@ -414,7 +427,12 @@ export default function SettingsPage() {
                   </div>
                 </div>
               ))}
-              {cliStatuses.every((cli) => !cli.installed) && (
+              {cliStatuses.length === 0 && !refreshingCli && (
+                <p className="text-center text-sm text-muted-foreground py-2">
+                  {t("cli.clickRefresh")}
+                </p>
+              )}
+              {cliStatuses.length > 0 && cliStatuses.every((cli) => !cli.installed) && (
                 <p className="text-center text-sm text-muted-foreground py-2">
                   {t("cli.noCliInstalled")}
                   <br />

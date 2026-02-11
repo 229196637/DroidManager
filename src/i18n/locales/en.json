@@ -48,6 +48,7 @@
       "models": "Models",
       "projects": "Projects"
     },
+    "droidsScopeDesc": "{{global}} global, {{project}} project",
     "quickActions": "Quick Actions",
     "recentProjects": "Recent Projects"
   },
@@ -353,6 +354,16 @@
     "useByokModel": "Use model from Models page",
     "selectModel": "Select Model",
     "selectModelPlaceholder": "Choose a model...",
+    "searchModel": "Search model...",
+    "noModelFound": "No model found.",
+    "droidModels": "Droid Models",
+    "localModels": "Local Models",
+    "addModel": "Add Model...",
+    "addNewModel": "Add New Model",
+    "displayName": "Display Name",
+    "modelId": "Model ID",
+    "localModelNote": "This model will be saved locally and won't affect droid settings.",
+    "noModelsConfigured": "No models configured. Click 'Add Model' to add one.",
     "provider": "Provider",
     "model": "Model",
     "baseUrl": "Base URL",
@@ -384,7 +395,8 @@
     "testFailed": "Connection failed",
     "latency": "Latency",
     "noCliInstalled": "No CLI tools installed",
-    "installHint": "Install a CLI tool to enable AI features"
+    "installHint": "Install a CLI tool to enable AI features",
+    "clickRefresh": "Click refresh to detect installed CLI tools"
   },
   "createMode": {
     "title": "Create New",

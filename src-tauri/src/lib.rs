@@ -51,6 +51,7 @@ pub fn run() {
             commands::agents::save_agents_content,
             // models
             commands::models::list_models,
+            commands::models::get_droid_models,
             commands::models::save_model,
             commands::models::delete_model,
             commands::models::test_model_connection,

@@ -26,6 +26,7 @@ export { useAgentsFiles, useAgentsContent, useSaveAgentsContent } from "./useAge
 // Models
 export {
   useModels,
+  useDroidModels,
   useModelDefaults,
   useSaveModel,
   useDeleteModel,

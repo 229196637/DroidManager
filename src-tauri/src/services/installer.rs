@@ -217,15 +217,21 @@ pub fn get_recommended_package_manager() -> Option<PackageManager> {
 
 /// Check CLI tool installation status
 pub fn check_cli_tools() -> Vec<CliToolInfo> {
-    let tools = vec!["claude", "opencode", "factory"];
+    // CLI tools to check: (command_name, display_name)
+    // Note: Factory CLI's actual command is "droid", not "factory"
+    let tools: Vec<(&str, &str)> = vec![
+        ("droid", "factory"),    // Factory CLI - command is "droid", return as "factory" for frontend mapping
+        ("claude", "claude"),    // Claude Code
+        ("opencode", "opencode"), // OpenCode
+    ];
     
-    tools.iter().map(|&name| {
-        let installed = command_exists(name);
+    tools.iter().map(|&(cmd, display_name)| {
+        let installed = command_exists(cmd);
         CliToolInfo {
-            name: name.to_string(),
+            name: display_name.to_string(),
             installed,
-            version: if installed { get_cli_version(name) } else { None },
-            path: if installed { get_cli_path(name) } else { None },
+            version: if installed { get_cli_version(cmd) } else { None },
+            path: if installed { get_cli_path(cmd) } else { None },
         }
     }).collect()
 }

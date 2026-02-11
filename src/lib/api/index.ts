@@ -85,6 +85,8 @@ export const agentsApi = {
 // ============================================================
 export const modelsApi = {
   list: () => invoke<CustomModel[]>("list_models"),
+  /** Get models from droid's global settings (read-only, for AI generation) */
+  getDroidModels: () => invoke<CustomModel[]>("get_droid_models"),
   save: (model: CustomModel) => invoke<void>("save_model", { model }),
   delete: (index: number) => invoke<void>("delete_model", { index }),
   testConnection: (model: CustomModel) => invoke<TestResult>("test_model_connection", { model }),

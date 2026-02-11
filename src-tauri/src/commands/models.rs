@@ -6,6 +6,13 @@ pub fn list_models() -> Result<Vec<CustomModel>, String> {
     ModelManager::list_models().map_err(|e| e.to_string())
 }
 
+/// Get models from droid's global settings (~/.factory/settings.json)
+/// This is read-only and used for AI generation dialogs
+#[tauri::command]
+pub fn get_droid_models() -> Result<Vec<CustomModel>, String> {
+    ModelManager::list_models().map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub fn save_model(model: CustomModel) -> Result<(), String> {
     ModelManager::save_model(&model).map_err(|e| e.to_string())

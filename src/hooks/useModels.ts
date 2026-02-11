@@ -14,6 +14,17 @@ export function useModels() {
   });
 }
 
+/**
+ * Get models from droid's global settings (~/.factory/settings.json)
+ * Read-only, used for AI generation dialogs
+ */
+export function useDroidModels() {
+  return useQuery({
+    queryKey: ["droidModels"],
+    queryFn: modelsApi.getDroidModels,
+  });
+}
+
 export function useModelDefaults() {
   return useQuery({
     queryKey: queryKeys.models.defaults(),
@@ -28,6 +39,7 @@ export function useSaveModel() {
     mutationFn: (model: CustomModel) => modelsApi.save(model),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.models.all });
+      queryClient.invalidateQueries({ queryKey: ["droidModels"] });
     },
   });
 }
@@ -39,6 +51,7 @@ export function useDeleteModel() {
     mutationFn: (index: number) => modelsApi.delete(index),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.models.all });
+      queryClient.invalidateQueries({ queryKey: ["droidModels"] });
     },
   });
 }

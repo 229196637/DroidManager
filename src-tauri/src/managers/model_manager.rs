@@ -148,28 +148,69 @@ impl ModelManager {
     /// Test connection to an Anthropic API endpoint.
     ///
     /// Sends a minimal messages request with `max_tokens: 1`.
+    ///
+    /// Key logic:
+    /// - Official Anthropic API (api.anthropic.com) → uses native /v1/messages format
+    /// - Proxy services → always use OpenAI-compatible /chat/completions format
     async fn test_anthropic(client: &reqwest::Client, model: &CustomModel) -> Result<String> {
-        let url = format!(
-            "{}/v1/messages",
-            model.base_url.trim_end_matches('/')
-        );
+        // Check if this is the official Anthropic API or a proxy service
+        let is_official_api = model
+            .base_url
+            .to_lowercase()
+            .contains("api.anthropic.com");
 
-        let body = serde_json::json!({
-            "model": model.model,
-            "max_tokens": 1,
-            "messages": [
-                {
-                    "role": "user",
-                    "content": "Hello"
-                }
-            ]
-        });
+        let (url, body, use_native_format) = if is_official_api {
+            // Official Anthropic API - use native format
+            (
+                format!("{}/v1/messages", model.base_url.trim_end_matches('/')),
+                serde_json::json!({
+                    "model": model.model,
+                    "max_tokens": 1,
+                    "messages": [
+                        {
+                            "role": "user",
+                            "content": "Hello"
+                        }
+                    ]
+                }),
+                true,
+            )
+        } else {
+            // Proxy service - use OpenAI-compatible format
+            let endpoint = if model.base_url.contains("/chat/completions") {
+                model.base_url.trim_end_matches('/').to_string()
+            } else {
+                format!("{}/chat/completions", model.base_url.trim_end_matches('/'))
+            };
+            (
+                endpoint,
+                serde_json::json!({
+                    "model": model.model,
+                    "max_tokens": 1,
+                    "messages": [
+                        {
+                            "role": "user",
+                            "content": "Hello"
+                        }
+                    ]
+                }),
+                false,
+            )
+        };
 
         let mut request = client
             .post(&url)
-            .header("Content-Type", "application/json")
-            .header("x-api-key", &model.api_key)
-            .header("anthropic-version", "2023-06-01");
+            .header("Content-Type", "application/json");
+
+        if use_native_format {
+            // Native Anthropic API headers
+            request = request
+                .header("x-api-key", &model.api_key)
+                .header("anthropic-version", "2023-06-01");
+        } else {
+            // OpenAI-compatible headers (for proxy services)
+            request = request.header("Authorization", format!("Bearer {}", model.api_key));
+        }
 
         // Add extra headers if configured
         if let Some(ref headers) = model.extra_headers {

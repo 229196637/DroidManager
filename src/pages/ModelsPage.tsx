@@ -57,7 +57,7 @@ function createBlankModel(): CustomModel {
   return {
     model: "",
     id: "",
-    index: -1,
+    index: undefined,
     displayName: "",
     baseUrl: "",
     apiKey: "",
